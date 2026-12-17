@@ -33,7 +33,25 @@
     environment: {
       particleCount: 75,
       windSpeed: 42,
+      groundY: 590,
     },
+    player: {
+      width: 36,
+      height: 62,
+      moveSpeed: 340,
+      acceleration: 2400,
+      friction: 2000,
+      jumpVelocity: -640,
+      gravity: 1650,
+      maxFallSpeed: 900,
+    },
+    platforms: [
+      { x: 0, y: 590, w: 1280, h: 130, isGround: true },
+      { x: 180, y: 470, w: 210, h: 26 },
+      { x: 510, y: 390, w: 230, h: 26 },
+      { x: 860, y: 455, w: 220, h: 26 },
+      { x: 320, y: 280, w: 180, h: 24 },
+    ],
     levels: [
       {
         id: 1,

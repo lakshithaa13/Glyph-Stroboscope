@@ -50,10 +50,11 @@
       }
     }
 
-    render(stateManager) {
+    render(stateManager, player) {
       const ctx = this.ctx;
       const level = stateManager.currentLevel;
       const t = stateManager.elapsedTime;
+      const { GameState } = global.ObeliskGame;
 
       ctx.clearRect(0, 0, this.width, this.height);
 
@@ -62,6 +63,19 @@
       this._drawDunes(ctx, t);
       this._drawObelisk(ctx, level, t, stateManager);
       this._drawForegroundSand(ctx, t);
+
+      if (
+        stateManager.current === GameState.PLAYING ||
+        stateManager.current === GameState.PAUSED ||
+        stateManager.current === GameState.LEVEL_COMPLETE ||
+        stateManager.current === GameState.GAME_OVER
+      ) {
+        this._drawPlatforms(ctx);
+        if (player) {
+          player.render(ctx);
+        }
+      }
+
       this._drawParticles(ctx);
       this._drawVignette(ctx);
       this._drawUI(ctx, stateManager);
@@ -297,6 +311,40 @@
       ctx.beginPath();
       ctx.ellipse(this.width * 0.5 + drift, this.height * 0.84, this.width * 0.6, 36, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    _drawPlatforms(ctx) {
+      const platforms = this.config.platforms || [];
+      ctx.save();
+      for (const plat of platforms) {
+        if (plat.isGround) {
+          const groundGrad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.h);
+          groundGrad.addColorStop(0, "#b86f3e");
+          groundGrad.addColorStop(0.2, "#8c4e2a");
+          groundGrad.addColorStop(1, "#4e2816");
+          ctx.fillStyle = groundGrad;
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+
+          ctx.fillStyle = "#e6a468";
+          ctx.fillRect(plat.x, plat.y, plat.w, 4);
+        } else {
+          const platGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
+          platGrad.addColorStop(0, "#d49257");
+          platGrad.addColorStop(1, "#7c4727");
+          ctx.fillStyle = platGrad;
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 5);
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(244, 200, 106, 0.45)";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(255, 226, 173, 0.35)";
+          ctx.fillRect(plat.x + 6, plat.y + 2, plat.w - 12, 3);
+        }
+      }
       ctx.restore();
     }
 

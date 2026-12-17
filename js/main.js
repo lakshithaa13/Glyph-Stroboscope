@@ -1,13 +1,15 @@
 (function (global) {
   "use strict";
 
-  const { Config, GameState, StateManager, DesertRenderer } = global.ObeliskGame;
+  const { Config, GameState, StateManager, DesertRenderer, Player } = global.ObeliskGame;
 
   class Game {
     constructor() {
       this.canvas = document.getElementById("gameCanvas");
       this.stateManager = new StateManager(Config);
       this.renderer = new DesertRenderer(this.canvas, Config);
+      this.player = new Player(Config);
+      this.input = { left: false, right: false, jump: false };
       this.lastTimestamp = 0;
       this.rafId = null;
 
@@ -18,17 +20,38 @@
       window.addEventListener("resize", () => this.renderer.resize());
 
       window.addEventListener("keydown", (event) => {
-        if (event.code === "Space") {
+        if (event.code === "ArrowLeft" || event.code === "KeyA") {
+          this.input.left = true;
+        } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+          this.input.right = true;
+        } else if (event.code === "ArrowUp" || event.code === "KeyW") {
+          this.input.jump = true;
+        } else if (event.code === "Space") {
           event.preventDefault();
-          if (this.stateManager.current === GameState.TITLE) {
+          if (this.stateManager.current === GameState.PLAYING) {
+            this.input.jump = true;
+          } else if (this.stateManager.current === GameState.TITLE) {
+            this.player.reset();
             this.stateManager.startGame(0);
           } else if (this.stateManager.current === GameState.LEVEL_COMPLETE) {
+            this.player.reset();
             this.stateManager.nextLevel();
           }
         } else if (event.code === "KeyP" || event.code === "Escape") {
           this.stateManager.togglePause();
         } else if (event.code === "KeyR" && this.stateManager.current === GameState.GAME_OVER) {
+          this.player.reset();
           this.stateManager.startGame(this.stateManager.currentLevelIndex);
+        }
+      });
+
+      window.addEventListener("keyup", (event) => {
+        if (event.code === "ArrowLeft" || event.code === "KeyA") {
+          this.input.left = false;
+        } else if (event.code === "ArrowRight" || event.code === "KeyD") {
+          this.input.right = false;
+        } else if (event.code === "ArrowUp" || event.code === "KeyW" || event.code === "Space") {
+          this.input.jump = false;
         }
       });
 
@@ -70,6 +93,7 @@
 
     _handleButtonAction(action) {
       if (action === "play") {
+        this.player.reset();
         this.stateManager.startGame(0);
       } else if (action === "levels") {
         this.stateManager.setState(GameState.LEVEL_SELECT);
@@ -82,9 +106,11 @@
       } else if (action === "pause" || action === "resume") {
         this.stateManager.togglePause();
       } else if (action === "restart") {
+        this.player.reset();
         this.stateManager.startGame(this.stateManager.currentLevelIndex);
       } else if (action.startsWith("start_level_")) {
         const idx = parseInt(action.replace("start_level_", ""), 10);
+        this.player.reset();
         this.stateManager.startGame(idx);
       } else if (action === "toggle_sand") {
         const levels = [0.5, 1.0, 1.5];
@@ -112,13 +138,16 @@
 
     update(dt) {
       this.stateManager.update(dt);
+      if (this.stateManager.current === GameState.PLAYING) {
+        this.player.update(dt, this.input, Config.platforms);
+      }
       if (this.stateManager.current !== GameState.PAUSED) {
         this.renderer.update(dt, this.stateManager);
       }
     }
 
     render() {
-      this.renderer.render(this.stateManager);
+      this.renderer.render(this.stateManager, this.player);
     }
   }
 
