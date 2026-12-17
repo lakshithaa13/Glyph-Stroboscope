@@ -70,6 +70,7 @@
         stateManager.current === GameState.LEVEL_COMPLETE ||
         stateManager.current === GameState.GAME_OVER
       ) {
+        this._drawGearsAndLinkages(ctx, platformManager);
         this._drawPlatforms(ctx, platformManager);
         if (player) {
           player.render(ctx);
@@ -314,8 +315,95 @@
       ctx.restore();
     }
 
+    _drawGearsAndLinkages(ctx, platformManager) {
+      if (!platformManager) return;
+      const gears = platformManager.gears || [];
+      const movingPlatforms = platformManager.movingPlatforms || [];
+
+      ctx.save();
+      // Mechanical connecting rods from gears to moving platforms
+      for (const mp of movingPlatforms) {
+        const gear = gears.find((g) => g.id === mp.gearId);
+        if (!gear) continue;
+        ctx.strokeStyle = "rgba(184, 135, 53, 0.55)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(gear.x, gear.y);
+        ctx.lineTo(mp.x + mp.w * 0.5, mp.y + mp.h * 0.5);
+        ctx.stroke();
+
+        ctx.fillStyle = "#f4c86a";
+        ctx.beginPath();
+        ctx.arc(mp.x + mp.w * 0.5, mp.y + mp.h * 0.5, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Rotating ancient sandstone & bronze gears
+      for (const gear of gears) {
+        ctx.save();
+        ctx.translate(gear.x, gear.y);
+        ctx.rotate(gear.angle);
+
+        const r = gear.radius;
+        const teeth = gear.teeth || 12;
+        const toothDepth = 8;
+
+        // Gear teeth (bronze)
+        ctx.fillStyle = "#9e6b32";
+        for (let i = 0; i < teeth; i++) {
+          const a = (i / teeth) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.fillRect(r - 4, -5, toothDepth + 2, 10);
+          ctx.restore();
+        }
+
+        // Outer bronze rim
+        ctx.fillStyle = "#7a4e24";
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#f4c86a";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Inner carved sandstone disc
+        const stoneGrad = ctx.createRadialGradient(-r * 0.2, -r * 0.2, 4, 0, 0, r * 0.78);
+        stoneGrad.addColorStop(0, "#d49c66");
+        stoneGrad.addColorStop(1, "#7c4b2c");
+        ctx.fillStyle = stoneGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Spokes
+        ctx.strokeStyle = "#4b2c1a";
+        ctx.lineWidth = 5;
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74);
+          ctx.stroke();
+        }
+
+        // Central bronze axle
+        ctx.fillStyle = "#f4c86a";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#3a2214";
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     _drawPlatforms(ctx, platformManager) {
-      const tiles = platformManager ? platformManager.tiles : this.config.platforms || [];
+      const tiles = platformManager ? platformManager.getSolidTiles() : this.config.platforms || [];
       ctx.save();
       for (const plat of tiles) {
         if (plat.state === "collapsed") continue;

@@ -146,7 +146,7 @@
       this.stateManager.update(dt);
       if (this.stateManager.current === GameState.PLAYING) {
         const solidTiles = this.platformManager.getSolidTiles();
-        this.player.update(dt, this.input, solidTiles);
+        this.player.update(dt, this.input, solidTiles, this.platformManager.gears);
         this.platformManager.update(dt, this.player.standingTile);
 
         if (this.player.hasFallen()) {

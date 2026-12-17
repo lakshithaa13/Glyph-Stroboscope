@@ -56,6 +56,33 @@
       { x: 660, y: 340, w: 190, h: 26, type: "stable" },
       { x: 910, y: 440, w: 170, h: 26, type: "unstable" },
     ],
+    gears: [
+      { id: "g1", x: 380, y: 210, radius: 52, teeth: 12, speed: 1.1 },
+      { id: "g2", x: 840, y: 245, radius: 68, teeth: 16, speed: -0.75 },
+      { id: "g3", x: 1120, y: 320, radius: 40, teeth: 10, speed: 1.55 },
+    ],
+    movingPlatforms: [
+      {
+        x: 520,
+        y: 250,
+        w: 150,
+        h: 24,
+        gearId: "g1",
+        axis: "x",
+        range: 95,
+        speed: 1.4,
+      },
+      {
+        x: 980,
+        y: 340,
+        w: 140,
+        h: 24,
+        gearId: "g2",
+        axis: "y",
+        range: 75,
+        speed: 1.2,
+      },
+    ],
     levels: [
       {
         id: 1,

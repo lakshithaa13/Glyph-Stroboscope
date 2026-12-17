@@ -102,11 +102,36 @@
         shakeX: 0,
         shakeY: 0,
       }));
+      this.gears = (this.config.gears || []).map((g) => ({
+        ...g,
+        angle: 0,
+      }));
+      this.movingPlatforms = (this.config.movingPlatforms || []).map((mp, idx) => ({
+        id: `mp_${idx}`,
+        baseX: mp.x,
+        baseY: mp.y,
+        x: mp.x,
+        y: mp.y,
+        w: mp.w,
+        h: mp.h,
+        gearId: mp.gearId,
+        axis: mp.axis,
+        range: mp.range,
+        speed: mp.speed,
+        phase: 0,
+        dx: 0,
+        dy: 0,
+        type: "moving",
+        state: "intact",
+      }));
       this.dustParticles = [];
     }
 
     getSolidTiles() {
-      return this.tiles.filter((t) => t.state !== "collapsed");
+      return [
+        ...this.tiles.filter((t) => t.state !== "collapsed"),
+        ...this.movingPlatforms,
+      ];
     }
 
     triggerTile(tile) {
@@ -142,6 +167,24 @@
             tile.countdown = 2.0;
           }
         }
+      }
+
+      for (const gear of this.gears) {
+        gear.angle += gear.speed * dt;
+      }
+
+      for (const mp of this.movingPlatforms) {
+        const prevX = mp.x;
+        const prevY = mp.y;
+        mp.phase += mp.speed * dt;
+        const offset = Math.sin(mp.phase) * mp.range;
+        if (mp.axis === "x") {
+          mp.x = mp.baseX + offset;
+        } else {
+          mp.y = mp.baseY + offset;
+        }
+        mp.dx = mp.x - prevX;
+        mp.dy = mp.y - prevY;
       }
 
       for (let i = this.dustParticles.length - 1; i >= 0; i--) {

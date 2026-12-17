@@ -22,9 +22,15 @@
       this.jumpBuffered = false;
     }
 
-    update(dt, input, platforms) {
+    update(dt, input, platforms, gears = []) {
       const cfg = this.config.player;
       this.animTime += dt;
+
+      // Carry player with moving platform
+      if (this.grounded && this.standingTile && (this.standingTile.dx || this.standingTile.dy)) {
+        this.x += this.standingTile.dx || 0;
+        this.y += this.standingTile.dy || 0;
+      }
 
       // Horizontal movement with smooth acceleration & friction
       const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
@@ -84,6 +90,9 @@
         }
       }
 
+      // Gear circular collision & mechanical push
+      this._resolveGearCollisions(gears, dt);
+
       // Animation state
       if (!this.grounded) {
         this.animState = this.vy < 0 ? "jump" : "fall";
@@ -92,6 +101,37 @@
       } else {
         this.animState = "idle";
       }
+    }
+
+    _resolveGearCollisions(gears, dt) {
+      if (!gears || gears.length === 0) return;
+      for (const gear of gears) {
+        const closestX = Math.max(this.x, Math.min(gear.x, this.x + this.w));
+        const closestY = Math.max(this.y, Math.min(gear.y, this.y + this.h));
+        const dx = closestX - gear.x;
+        const dy = closestY - gear.y;
+        const distSq = dx * dx + dy * dy;
+        const hitRadius = gear.radius + 4;
+
+        if (distSq < hitRadius * hitRadius) {
+          const dist = Math.sqrt(distSq) || 0.001;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = hitRadius - dist;
+
+          this.x += nx * overlap;
+          this.y += ny * overlap;
+
+          // Mechanical tangential push from gear rotation
+          const tangentX = -ny * gear.speed * gear.radius * 0.45;
+          this.vx += tangentX * dt * 8;
+          if (ny < -0.5) {
+            this.vy = Math.min(this.vy, 0);
+            this.grounded = true;
+          }
+        }
+      }
+      this._clampToScreen();
     }
 
     hasFallen() {
