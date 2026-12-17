@@ -83,6 +83,24 @@
         speed: 1.2,
       },
     ],
+    stroboscopeStations: [
+      {
+        id: "st1",
+        x: 235,
+        y: 465,
+        gearIds: ["g1", "g2"],
+        freezeDuration: 3.5,
+        cooldownDuration: 5.0,
+      },
+      {
+        id: "st2",
+        x: 730,
+        y: 340,
+        gearIds: ["g2", "g3"],
+        freezeDuration: 3.5,
+        cooldownDuration: 5.0,
+      },
+    ],
     levels: [
       {
         id: 1,

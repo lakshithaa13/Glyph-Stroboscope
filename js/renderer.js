@@ -72,6 +72,7 @@
       ) {
         this._drawGearsAndLinkages(ctx, platformManager);
         this._drawPlatforms(ctx, platformManager);
+        this._drawStroboscopeStations(ctx, platformManager, player, t);
         if (player) {
           player.render(ctx);
         }
@@ -398,6 +399,96 @@
         ctx.fill();
 
         ctx.restore();
+
+        // Stroboscope state visual feedback ring
+        if (gear.strobeState !== "rotating") {
+          ctx.save();
+          const isFrozen = gear.strobeState === "frozen";
+          ctx.strokeStyle = isFrozen ? "#56e5d5" : "#ffd269";
+          ctx.lineWidth = isFrozen ? 3 : 2;
+          ctx.shadowColor = isFrozen ? "#56e5d5" : "#ffd269";
+          ctx.shadowBlur = isFrozen ? 16 : 8;
+          ctx.setLineDash(isFrozen ? [] : [8, 6]);
+          ctx.beginPath();
+          ctx.arc(gear.x, gear.y, r + 10, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = isFrozen ? "#56e5d5" : "#ffd269";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(gear.strobeState.toUpperCase(), gear.x, gear.y - r - 16);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    _drawStroboscopeStations(ctx, platformManager, player, t) {
+      if (!platformManager || !platformManager.stations) return;
+      const nearest = platformManager.getNearestReadyStation(player);
+
+      ctx.save();
+      for (const st of platformManager.stations) {
+        const isPulsing = st.state === "pulsing";
+        const isReady = st.state === "ready";
+
+        // Sandstone & bronze obelisk control pedestal
+        ctx.fillStyle = "#5c3b28";
+        ctx.fillRect(st.x - 16, st.y - 44, 32, 44);
+        ctx.fillStyle = "#8c5c3e";
+        ctx.fillRect(st.x - 12, st.y - 48, 24, 6);
+
+        // Glowing etched symbol
+        const glowColor = isPulsing ? "#56e5d5" : isReady ? "#f4c86a" : "#7c6756";
+        ctx.strokeStyle = glowColor;
+        ctx.fillStyle = glowColor;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = isReady || isPulsing ? 12 + Math.sin(t * 4) * 4 : 0;
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.arc(st.x, st.y - 26, 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(st.x, st.y - 26, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Expanding stroboscope pulse wave & beams to connected gears
+        if (isPulsing) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, 1 - st.pulseWaveRadius / 520);
+          ctx.strokeStyle = "#56e5d5";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y - 26, st.pulseWaveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.setLineDash([6, 6]);
+          for (const gId of st.gearIds) {
+            const gear = platformManager.gears.find((g) => g.id === gId);
+            if (!gear) continue;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y - 26);
+            ctx.lineTo(gear.x, gear.y);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Interaction indicator when player is near
+        if (nearest && nearest.id === st.id) {
+          ctx.save();
+          ctx.textAlign = "center";
+          ctx.font = "600 13px Georgia, serif";
+          ctx.fillStyle = isReady ? "#56e5d5" : "#cbb18b";
+          const label = isReady
+            ? "[E] ACTIVATE STROBOSCOPE"
+            : st.state === "pulsing"
+            ? `PULSING (${st.pulseTimer.toFixed(1)}s)`
+            : `RECHARGING (${st.cooldownTimer.toFixed(1)}s)`;
+          ctx.fillText(label, st.x, st.y - 62);
+          ctx.restore();
+        }
       }
       ctx.restore();
     }

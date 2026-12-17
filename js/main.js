@@ -38,6 +38,10 @@
             this.player.reset();
             this.stateManager.nextLevel();
           }
+        } else if (event.code === "KeyE" || event.code === "KeyF") {
+          if (this.stateManager.current === GameState.PLAYING) {
+            this.platformManager.activateNearestStation(this.player);
+          }
         } else if (event.code === "KeyP" || event.code === "Escape") {
           this.stateManager.togglePause();
         } else if (event.code === "KeyR" && this.stateManager.current === GameState.GAME_OVER) {

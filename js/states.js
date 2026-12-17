@@ -105,6 +105,16 @@
       this.gears = (this.config.gears || []).map((g) => ({
         ...g,
         angle: 0,
+        strobeState: "rotating", // rotating | slowing | frozen | resuming
+        speedScale: 1.0,
+        freezeTimer: 0,
+      }));
+      this.stations = (this.config.stroboscopeStations || []).map((s) => ({
+        ...s,
+        state: "ready", // ready | pulsing | cooldown
+        pulseTimer: 0,
+        cooldownTimer: 0,
+        pulseWaveRadius: 0,
       }));
       this.movingPlatforms = (this.config.movingPlatforms || []).map((mp, idx) => ({
         id: `mp_${idx}`,
@@ -140,6 +150,36 @@
       tile.countdown = 2.0;
     }
 
+    getNearestReadyStation(player) {
+      if (!player) return null;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+      for (const st of this.stations) {
+        const dx = px - st.x;
+        const dy = py - (st.y - 24);
+        if (dx * dx + dy * dy <= 72 * 72) {
+          return st;
+        }
+      }
+      return null;
+    }
+
+    activateNearestStation(player) {
+      const st = this.getNearestReadyStation(player);
+      if (!st || st.state !== "ready") return false;
+      st.state = "pulsing";
+      st.pulseTimer = st.freezeDuration;
+      st.pulseWaveRadius = 10;
+
+      for (const gear of this.gears) {
+        if (st.gearIds.includes(gear.id)) {
+          gear.strobeState = "slowing";
+          gear.freezeTimer = st.freezeDuration;
+        }
+      }
+      return true;
+    }
+
     update(dt, standingTile) {
       if (standingTile) {
         this.triggerTile(standingTile);
@@ -169,14 +209,50 @@
         }
       }
 
+      for (const st of this.stations) {
+        if (st.state === "pulsing") {
+          st.pulseTimer -= dt;
+          st.pulseWaveRadius += 420 * dt;
+          if (st.pulseTimer <= 0) {
+            st.state = "cooldown";
+            st.cooldownTimer = st.cooldownDuration;
+            st.pulseWaveRadius = 0;
+          }
+        } else if (st.state === "cooldown") {
+          st.cooldownTimer -= dt;
+          if (st.cooldownTimer <= 0) {
+            st.state = "ready";
+            st.cooldownTimer = 0;
+          }
+        }
+      }
+
       for (const gear of this.gears) {
-        gear.angle += gear.speed * dt;
+        if (gear.strobeState === "slowing") {
+          gear.speedScale = Math.max(0, gear.speedScale - dt * 2.2);
+          if (gear.speedScale <= 0) {
+            gear.strobeState = "frozen";
+          }
+        } else if (gear.strobeState === "frozen") {
+          gear.freezeTimer -= dt;
+          if (gear.freezeTimer <= 0) {
+            gear.strobeState = "resuming";
+          }
+        } else if (gear.strobeState === "resuming") {
+          gear.speedScale = Math.min(1.0, gear.speedScale + dt * 1.5);
+          if (gear.speedScale >= 1.0) {
+            gear.strobeState = "rotating";
+          }
+        }
+        gear.angle += gear.speed * gear.speedScale * dt;
       }
 
       for (const mp of this.movingPlatforms) {
         const prevX = mp.x;
         const prevY = mp.y;
-        mp.phase += mp.speed * dt;
+        const linkedGear = this.gears.find((g) => g.id === mp.gearId);
+        const scale = linkedGear ? linkedGear.speedScale : 1.0;
+        mp.phase += mp.speed * scale * dt;
         const offset = Math.sin(mp.phase) * mp.range;
         if (mp.axis === "x") {
           mp.x = mp.baseX + offset;
