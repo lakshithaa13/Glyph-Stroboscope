@@ -73,6 +73,7 @@
         this._drawGearsAndLinkages(ctx, platformManager);
         this._drawPlatforms(ctx, platformManager);
         this._drawStroboscopeStations(ctx, platformManager, player, t);
+        this._drawObjectivesAndExit(ctx, platformManager, t);
         if (player) {
           player.render(ctx);
         }
@@ -493,6 +494,99 @@
       ctx.restore();
     }
 
+    _drawObjectivesAndExit(ctx, platformManager, t) {
+      if (!platformManager) return;
+      ctx.save();
+
+      // Checkpoints (sandstone braziers)
+      for (const cp of platformManager.checkpoints || []) {
+        ctx.fillStyle = "#5c3b28";
+        ctx.fillRect(cp.x - 10, cp.y - 22, 20, 22);
+        ctx.fillStyle = cp.activated ? "#56e5d5" : "#8c6244";
+        ctx.shadowColor = cp.activated ? "#56e5d5" : "transparent";
+        ctx.shadowBlur = cp.activated ? 14 : 0;
+        ctx.beginPath();
+        ctx.arc(cp.x, cp.y - 26, 7 + Math.sin(t * 4) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // Objective (Sun Relic)
+      const obj = platformManager.objective;
+      if (obj && !obj.collected) {
+        const bobY = obj.y + Math.sin(t * 3) * 5;
+        ctx.save();
+        ctx.translate(obj.x, bobY);
+        ctx.rotate(t * 1.4);
+        ctx.fillStyle = "#f4c86a";
+        ctx.shadowColor = "#f4c86a";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(11, 0);
+        ctx.lineTo(0, 14);
+        ctx.lineTo(-11, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Exit Portal
+      const exit = platformManager.exit;
+      if (exit) {
+        const isOpen = !obj || obj.collected;
+        ctx.fillStyle = "#4b3022";
+        ctx.fillRect(exit.x - 26, exit.y - 72, 52, 72);
+        ctx.fillStyle = isOpen ? "rgba(86, 229, 213, 0.78)" : "rgba(40, 22, 16, 0.85)";
+        ctx.shadowColor = isOpen ? "#56e5d5" : "transparent";
+        ctx.shadowBlur = isOpen ? 20 : 0;
+        ctx.beginPath();
+        ctx.roundRect(exit.x - 18, exit.y - 62, 36, 62, [18, 18, 0, 0]);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = isOpen ? "#56e5d5" : "#cbb18b";
+        ctx.font = "600 12px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(isOpen ? "EXIT" : "RELIC LOCKED", exit.x, exit.y - 80);
+      }
+
+      ctx.restore();
+    }
+
+    _drawLevelComplete(ctx, stateManager, level) {
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 5, 4, 0.7)";
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.config.palette.obeliskGold;
+      ctx.font = "700 44px Georgia, serif";
+      ctx.fillText("CHAMBER UNLOCKED", this.width * 0.5, this.height * 0.30);
+
+      ctx.fillStyle = this.config.palette.uiText;
+      ctx.font = "italic 22px Georgia, serif";
+      ctx.fillText(`Completed Level ${level.id}: ${level.name}`, this.width * 0.5, this.height * 0.37);
+
+      ctx.fillStyle = this.config.palette.uiMuted;
+      ctx.font = "18px Georgia, serif";
+      ctx.fillText(
+        `Time: ${stateManager.levelTime.toFixed(1)}s   |   Score: ${stateManager.score}`,
+        this.width * 0.5,
+        this.height * 0.43
+      );
+      ctx.restore();
+
+      const btnW = 240;
+      const btnH = 46;
+      const btnX = this.width * 0.5 - btnW * 0.5;
+      const hasNext = stateManager.currentLevelIndex + 1 < this.config.levels.length;
+      if (hasNext) {
+        this._drawButton(ctx, "next_level", btnX, this.height * 0.52, btnW, btnH, "NEXT LEVEL", "next_level");
+      }
+      this._drawButton(ctx, "complete_menu", btnX, this.height * 0.61, btnW, btnH, "MAIN MENU", "main_menu");
+    }
+
     _drawPlatforms(ctx, platformManager) {
       const tiles = platformManager ? platformManager.getSolidTiles() : this.config.platforms || [];
       ctx.save();
@@ -603,12 +697,7 @@
         this._drawHud(ctx, stateManager, level);
         this._drawPauseMenu(ctx, level);
       } else if (stateManager.current === GameState.LEVEL_COMPLETE) {
-        this._drawCenteredPanel(
-          ctx,
-          "CHAMBER UNLOCKED",
-          `Completed ${level.name}`,
-          "Press SPACE for Next Level"
-        );
+        this._drawLevelComplete(ctx, stateManager, level);
       } else if (stateManager.current === GameState.GAME_OVER) {
         this._drawCenteredPanel(ctx, "SWALLOWED BY THE SANDS", level.name, "Press R to Retry");
       }
@@ -697,8 +786,9 @@
       levels.forEach((lvl, idx) => {
         const x = this.width * 0.5 - cardW * 0.5;
         const y = startY + idx * gap;
-        const label = `Level ${lvl.id}: ${lvl.name}`;
-        this._drawButton(ctx, `level_${idx}`, x, y, cardW, cardH, label, `start_level_${idx}`);
+        const unlocked = idx <= stateManager.unlockedLevelIndex;
+        const label = unlocked ? `Level ${lvl.id}: ${lvl.name}` : `Level ${lvl.id}: ${lvl.name} [LOCKED]`;
+        this._drawButton(ctx, `level_${idx}`, x, y, cardW, cardH, label, unlocked ? `start_level_${idx}` : "locked");
       });
 
       this._drawButton(ctx, "back_levels", this.width * 0.5 - 110, 545, 220, 44, "BACK TO MENU", "back");

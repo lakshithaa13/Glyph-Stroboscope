@@ -9,9 +9,9 @@
       this.reset();
     }
 
-    reset() {
-      this.x = 120;
-      this.y = this.config.environment.groundY - this.h;
+    reset(spawnPoint = null) {
+      this.x = spawnPoint ? spawnPoint.x : 120;
+      this.y = spawnPoint ? spawnPoint.y : this.config.environment.groundY - this.h;
       this.vx = 0;
       this.vy = 0;
       this.facing = 1; // 1 = right, -1 = left

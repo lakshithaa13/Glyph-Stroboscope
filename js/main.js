@@ -96,15 +96,19 @@
       );
     }
 
-    _resetLevelEntities() {
-      this.player.reset();
-      this.platformManager.reset();
+    _resetLevelEntities(levelIndex = this.stateManager.currentLevelIndex) {
+      const level = Config.levels[levelIndex] || Config.levels[0];
+      this.platformManager.reset(level);
+      this.player.reset(this.platformManager.getRespawnPoint());
     }
 
     _handleButtonAction(action) {
       if (action === "play") {
-        this._resetLevelEntities();
+        this._resetLevelEntities(0);
         this.stateManager.startGame(0);
+      } else if (action === "next_level") {
+        this.stateManager.nextLevel();
+        this._resetLevelEntities(this.stateManager.currentLevelIndex);
       } else if (action === "levels") {
         this.stateManager.setState(GameState.LEVEL_SELECT);
       } else if (action === "settings") {
@@ -116,12 +120,14 @@
       } else if (action === "pause" || action === "resume") {
         this.stateManager.togglePause();
       } else if (action === "restart") {
-        this._resetLevelEntities();
+        this._resetLevelEntities(this.stateManager.currentLevelIndex);
         this.stateManager.startGame(this.stateManager.currentLevelIndex);
       } else if (action.startsWith("start_level_")) {
         const idx = parseInt(action.replace("start_level_", ""), 10);
-        this._resetLevelEntities();
-        this.stateManager.startGame(idx);
+        if (idx <= this.stateManager.unlockedLevelIndex) {
+          this._resetLevelEntities(idx);
+          this.stateManager.startGame(idx);
+        }
       } else if (action === "toggle_sand") {
         const levels = [0.5, 1.0, 1.5];
         const currentIdx = levels.indexOf(this.stateManager.settings.sandIntensity);
@@ -152,13 +158,14 @@
         const solidTiles = this.platformManager.getSolidTiles();
         this.player.update(dt, this.input, solidTiles, this.platformManager.gears);
         this.platformManager.update(dt, this.player.standingTile);
+        this.platformManager.checkInteractions(this.player, this.stateManager);
 
         if (this.player.hasFallen()) {
           this.stateManager.health = Math.max(0, this.stateManager.health - 25);
           if (this.stateManager.health <= 0) {
             this.stateManager.setState(GameState.GAME_OVER);
           } else {
-            this._resetLevelEntities();
+            this.player.reset(this.platformManager.getRespawnPoint());
           }
         }
       }

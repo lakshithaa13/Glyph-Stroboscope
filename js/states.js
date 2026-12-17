@@ -17,6 +17,7 @@
       this.config = config;
       this.current = GameState.TITLE;
       this.currentLevelIndex = 0;
+      this.unlockedLevelIndex = 0;
       this.elapsedTime = 0;
       this.levelTime = 0;
       this.transitionAlpha = 0;
@@ -49,6 +50,15 @@
         this.score = 0;
       }
       this.setState(GameState.PLAYING);
+    }
+
+    completeCurrentLevel() {
+      this.score += 250;
+      this.unlockedLevelIndex = Math.max(
+        this.unlockedLevelIndex,
+        Math.min(this.currentLevelIndex + 1, this.config.levels.length - 1)
+      );
+      this.setState(GameState.LEVEL_COMPLETE);
     }
 
     nextLevel() {
@@ -87,8 +97,20 @@
       this.reset();
     }
 
-    reset() {
-      this.tiles = (this.config.platforms || []).map((p, index) => ({
+    reset(levelConfig = null) {
+      const src = levelConfig || this.config;
+      const platforms = src.platforms || this.config.platforms || [];
+      const gears = src.gears || this.config.gears || [];
+      const moving = src.movingPlatforms || this.config.movingPlatforms || [];
+      const stations = src.stroboscopeStations || this.config.stroboscopeStations || [];
+      const checkpoints = src.checkpoints || this.config.checkpoints || [];
+      const objective = src.objective || this.config.objective || null;
+      const exit = src.exit || this.config.exit || null;
+
+      this.spawnPoint = src.spawn ? { ...src.spawn } : { x: 120, y: this.config.environment.groundY - 62 };
+      this.activeCheckpoint = null;
+
+      this.tiles = platforms.map((p, index) => ({
         id: index,
         x: p.x,
         y: p.y,
@@ -102,21 +124,21 @@
         shakeX: 0,
         shakeY: 0,
       }));
-      this.gears = (this.config.gears || []).map((g) => ({
+      this.gears = gears.map((g) => ({
         ...g,
         angle: 0,
         strobeState: "rotating", // rotating | slowing | frozen | resuming
         speedScale: 1.0,
         freezeTimer: 0,
       }));
-      this.stations = (this.config.stroboscopeStations || []).map((s) => ({
+      this.stations = stations.map((s) => ({
         ...s,
         state: "ready", // ready | pulsing | cooldown
         pulseTimer: 0,
         cooldownTimer: 0,
         pulseWaveRadius: 0,
       }));
-      this.movingPlatforms = (this.config.movingPlatforms || []).map((mp, idx) => ({
+      this.movingPlatforms = moving.map((mp, idx) => ({
         id: `mp_${idx}`,
         baseX: mp.x,
         baseY: mp.y,
@@ -134,7 +156,57 @@
         type: "moving",
         state: "intact",
       }));
+      this.checkpoints = checkpoints.map((cp, idx) => ({
+        id: `cp_${idx}`,
+        x: cp.x,
+        y: cp.y,
+        activated: false,
+      }));
+      this.objective = objective ? { ...objective, collected: false } : null;
+      this.exit = exit ? { ...exit } : null;
       this.dustParticles = [];
+    }
+
+    getRespawnPoint() {
+      if (this.activeCheckpoint) {
+        return { x: this.activeCheckpoint.x - 18, y: this.activeCheckpoint.y - 64 };
+      }
+      return { ...this.spawnPoint };
+    }
+
+    checkInteractions(player, stateManager) {
+      if (!player) return;
+      const px = player.x + player.w * 0.5;
+      const py = player.y + player.h * 0.5;
+
+      for (const cp of this.checkpoints) {
+        if (!cp.activated) {
+          const dx = px - cp.x;
+          const dy = py - (cp.y - 24);
+          if (dx * dx + dy * dy <= 42 * 42) {
+            cp.activated = true;
+            this.activeCheckpoint = cp;
+            stateManager.score += 50;
+          }
+        }
+      }
+
+      if (this.objective && !this.objective.collected) {
+        const dx = px - this.objective.x;
+        const dy = py - this.objective.y;
+        if (dx * dx + dy * dy <= 34 * 34) {
+          this.objective.collected = true;
+          stateManager.score += 150;
+        }
+      }
+
+      if (this.exit && (!this.objective || this.objective.collected)) {
+        const dx = px - this.exit.x;
+        const dy = py - (this.exit.y - 36);
+        if (dx * dx + dy * dy <= 44 * 44) {
+          stateManager.completeCurrentLevel();
+        }
+      }
     }
 
     getSolidTiles() {
