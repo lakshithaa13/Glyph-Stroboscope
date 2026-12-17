@@ -3,6 +3,9 @@
 
   const GameState = {
     TITLE: "TITLE",
+    LEVEL_SELECT: "LEVEL_SELECT",
+    SETTINGS: "SETTINGS",
+    INSTRUCTIONS: "INSTRUCTIONS",
     PLAYING: "PLAYING",
     PAUSED: "PAUSED",
     LEVEL_COMPLETE: "LEVEL_COMPLETE",
@@ -17,6 +20,13 @@
       this.elapsedTime = 0;
       this.levelTime = 0;
       this.transitionAlpha = 0;
+      this.health = 100;
+      this.maxHealth = 100;
+      this.score = 0;
+      this.settings = {
+        sandIntensity: 1.0,
+        runeGlow: true,
+      };
     }
 
     get currentLevel() {
@@ -34,6 +44,10 @@
 
     startGame(levelIndex = 0) {
       this.currentLevelIndex = Math.max(0, Math.min(levelIndex, this.config.levels.length - 1));
+      this.health = this.maxHealth;
+      if (levelIndex === 0) {
+        this.score = 0;
+      }
       this.setState(GameState.PLAYING);
     }
 

@@ -9,6 +9,8 @@
       this.width = config.canvas.width;
       this.height = config.canvas.height;
       this.particles = this._createParticles(config.environment.particleCount);
+      this.buttons = [];
+      this.hoveredButtonId = null;
       this.resize();
     }
 
@@ -36,7 +38,8 @@
     }
 
     update(dt, stateManager) {
-      const wind = this.config.environment.windSpeed * stateManager.currentLevel.windMultiplier;
+      const intensity = stateManager.settings ? stateManager.settings.sandIntensity : 1.0;
+      const wind = this.config.environment.windSpeed * stateManager.currentLevel.windMultiplier * intensity;
       for (const p of this.particles) {
         p.x += p.speedX * wind * dt;
         p.y += (p.speedY * wind * 0.35 + Math.sin(stateManager.elapsedTime * 1.8 + p.phase) * 6) * dt;
@@ -57,7 +60,7 @@
       this._drawSky(ctx, level, t);
       this._drawSun(ctx, t);
       this._drawDunes(ctx, t);
-      this._drawObelisk(ctx, level, t);
+      this._drawObelisk(ctx, level, t, stateManager);
       this._drawForegroundSand(ctx, t);
       this._drawParticles(ctx);
       this._drawVignette(ctx);
@@ -169,7 +172,7 @@
       ctx.restore();
     }
 
-    _drawObelisk(ctx, level, t) {
+    _drawObelisk(ctx, level, t, stateManager) {
       const cx = this.width * 0.68;
       const baseY = this.height * 0.77;
       const shaftHeight = 310;
@@ -237,27 +240,29 @@
       ctx.fill();
 
       // Glowing ancient hieroglyphs along the shaft
-      const glowAlpha = 0.48 + Math.sin(t * 2.2) * 0.28;
-      ctx.strokeStyle = level.runeColor;
-      ctx.fillStyle = level.runeColor;
-      ctx.shadowColor = level.runeColor;
-      ctx.shadowBlur = 12;
-      ctx.globalAlpha = glowAlpha;
-      ctx.lineWidth = 2;
+      if (!stateManager.settings || stateManager.settings.runeGlow) {
+        const glowAlpha = 0.48 + Math.sin(t * 2.2) * 0.28;
+        ctx.strokeStyle = level.runeColor;
+        ctx.fillStyle = level.runeColor;
+        ctx.shadowColor = level.runeColor;
+        ctx.shadowBlur = 12;
+        ctx.globalAlpha = glowAlpha;
+        ctx.lineWidth = 2;
 
-      for (let i = 0; i < 6; i++) {
-        const ry = topY + 34 + i * 40;
-        const rx = cx - 10;
-        ctx.beginPath();
-        ctx.moveTo(rx - 5, ry);
-        ctx.lineTo(rx + 5, ry);
-        ctx.moveTo(rx, ry - 6);
-        ctx.lineTo(rx, ry + 6);
-        ctx.stroke();
+        for (let i = 0; i < 6; i++) {
+          const ry = topY + 34 + i * 40;
+          const rx = cx - 10;
+          ctx.beginPath();
+          ctx.moveTo(rx - 5, ry);
+          ctx.lineTo(rx + 5, ry);
+          ctx.moveTo(rx, ry - 6);
+          ctx.lineTo(rx, ry + 6);
+          ctx.stroke();
 
-        ctx.beginPath();
-        ctx.arc(rx, ry + 13, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+          ctx.beginPath();
+          ctx.arc(rx, ry + 13, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       ctx.restore();
@@ -325,19 +330,21 @@
     _drawUI(ctx, stateManager) {
       const { GameState } = global.ObeliskGame;
       const level = stateManager.currentLevel;
+      this.buttons = [];
 
       if (stateManager.current === GameState.TITLE) {
-        this._drawCenteredPanel(
-          ctx,
-          this.config.title,
-          this.config.subtitle,
-          "Press SPACE or CLICK to Begin"
-        );
+        this._drawMainMenu(ctx);
+      } else if (stateManager.current === GameState.LEVEL_SELECT) {
+        this._drawLevelSelect(ctx, stateManager);
+      } else if (stateManager.current === GameState.SETTINGS) {
+        this._drawSettings(ctx, stateManager);
+      } else if (stateManager.current === GameState.INSTRUCTIONS) {
+        this._drawInstructions(ctx);
       } else if (stateManager.current === GameState.PLAYING) {
-        this._drawHud(ctx, level, stateManager.levelTime);
+        this._drawHud(ctx, stateManager, level);
       } else if (stateManager.current === GameState.PAUSED) {
-        this._drawHud(ctx, level, stateManager.levelTime);
-        this._drawCenteredPanel(ctx, "PAUSED", `Level ${level.id}: ${level.name}`, "Press P or ESC to Resume");
+        this._drawHud(ctx, stateManager, level);
+        this._drawPauseMenu(ctx, level);
       } else if (stateManager.current === GameState.LEVEL_COMPLETE) {
         this._drawCenteredPanel(
           ctx,
@@ -357,22 +364,204 @@
       }
     }
 
-    _drawHud(ctx, level, levelTime) {
+    _registerButton(id, x, y, w, h, label, action) {
+      this.buttons.push({ id, x, y, w, h, label, action });
+    }
+
+    _drawButton(ctx, id, x, y, w, h, label, action) {
+      this._registerButton(id, x, y, w, h, label, action);
+      const isHovered = this.hoveredButtonId === id;
+
       ctx.save();
-      ctx.fillStyle = this.config.palette.uiPanel;
-      ctx.fillRect(28, 24, 330, 58);
-      ctx.strokeStyle = "rgba(244, 200, 106, 0.35)";
-      ctx.lineWidth = 1;
-      ctx.strokeRect(28, 24, 330, 58);
+      ctx.fillStyle = isHovered ? "rgba(244, 200, 106, 0.22)" : "rgba(20, 12, 9, 0.76)";
+      ctx.strokeStyle = isHovered ? this.config.palette.obeliskGold : "rgba(244, 200, 106, 0.45)";
+      ctx.lineWidth = isHovered ? 2 : 1.2;
+
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isHovered ? "#fff5d6" : this.config.palette.uiText;
+      ctx.font = "600 18px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, x + w * 0.5, y + h * 0.5 + 1);
+      ctx.restore();
+    }
+
+    _drawMainMenu(ctx) {
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+      ctx.shadowBlur = 22;
+
+      ctx.fillStyle = this.config.palette.obeliskGold;
+      ctx.font = "700 54px Georgia, serif";
+      ctx.fillText(this.config.title, this.width * 0.5, this.height * 0.24);
+
+      ctx.fillStyle = this.config.palette.uiMuted;
+      ctx.font = "italic 22px Georgia, serif";
+      ctx.fillText(this.config.subtitle, this.width * 0.5, this.height * 0.31);
+      ctx.restore();
+
+      const btnW = 280;
+      const btnH = 48;
+      const btnX = this.width * 0.5 - btnW * 0.5;
+      const startY = this.height * 0.40;
+      const gap = 62;
+
+      this._drawButton(ctx, "play", btnX, startY, btnW, btnH, "PLAY", "play");
+      this._drawButton(ctx, "levels", btnX, startY + gap, btnW, btnH, "LEVEL SELECTION", "levels");
+      this._drawButton(ctx, "settings", btnX, startY + gap * 2, btnW, btnH, "SETTINGS", "settings");
+      this._drawButton(ctx, "instructions", btnX, startY + gap * 3, btnW, btnH, "INSTRUCTIONS", "instructions");
+    }
+
+    _drawLevelSelect(ctx, stateManager) {
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 8, 6, 0.72)";
+      ctx.fillRect(140, 86, this.width - 280, this.height - 172);
+      ctx.strokeStyle = "rgba(244, 200, 106, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(140, 86, this.width - 280, this.height - 172);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.config.palette.obeliskGold;
+      ctx.font = "700 34px Georgia, serif";
+      ctx.fillText("SELECT A CHAMBER", this.width * 0.5, 142);
+      ctx.restore();
+
+      const levels = this.config.levels;
+      const cardW = 360;
+      const cardH = 54;
+      const startY = 180;
+      const gap = 68;
+
+      levels.forEach((lvl, idx) => {
+        const x = this.width * 0.5 - cardW * 0.5;
+        const y = startY + idx * gap;
+        const label = `Level ${lvl.id}: ${lvl.name}`;
+        this._drawButton(ctx, `level_${idx}`, x, y, cardW, cardH, label, `start_level_${idx}`);
+      });
+
+      this._drawButton(ctx, "back_levels", this.width * 0.5 - 110, 545, 220, 44, "BACK TO MENU", "back");
+    }
+
+    _drawSettings(ctx, stateManager) {
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 8, 6, 0.76)";
+      ctx.fillRect(240, 120, this.width - 480, this.height - 240);
+      ctx.strokeStyle = "rgba(244, 200, 106, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(240, 120, this.width - 480, this.height - 240);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.config.palette.obeliskGold;
+      ctx.font = "700 34px Georgia, serif";
+      ctx.fillText("SETTINGS", this.width * 0.5, 180);
+      ctx.restore();
+
+      const sandLabel =
+        stateManager.settings.sandIntensity === 0.5
+          ? "Sandstorm Intensity: Low"
+          : stateManager.settings.sandIntensity === 1.5
+          ? "Sandstorm Intensity: High"
+          : "Sandstorm Intensity: Normal";
+      const glowLabel = `Obelisk Rune Glow: ${stateManager.settings.runeGlow ? "ON" : "OFF"}`;
+
+      this._drawButton(ctx, "toggle_sand", this.width * 0.5 - 190, 240, 380, 52, sandLabel, "toggle_sand");
+      this._drawButton(ctx, "toggle_glow", this.width * 0.5 - 190, 315, 380, 52, glowLabel, "toggle_glow");
+      this._drawButton(ctx, "back_settings", this.width * 0.5 - 110, 480, 220, 44, "BACK TO MENU", "back");
+    }
+
+    _drawInstructions(ctx) {
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 8, 6, 0.78)";
+      ctx.fillRect(200, 110, this.width - 400, this.height - 220);
+      ctx.strokeStyle = "rgba(244, 200, 106, 0.4)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(200, 110, this.width - 400, this.height - 220);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.config.palette.obeliskGold;
+      ctx.font = "700 34px Georgia, serif";
+      ctx.fillText("INSTRUCTIONS", this.width * 0.5, 170);
 
       ctx.fillStyle = this.config.palette.uiText;
-      ctx.font = "600 18px Georgia, serif";
-      ctx.fillText(`LEVEL ${level.id} / ${this.config.levels.length} — ${level.name.toUpperCase()}`, 44, 49);
+      ctx.font = "19px Georgia, serif";
+      const lines = [
+        "Journey across five ancient desert chambers to awaken the Obelisk.",
+        "Watch your Health and Timer while gathering relics for Score.",
+        "Controls:  [P] or [ESC] to Pause / Resume",
+        "Use the on-screen Pause button anytime during gameplay.",
+        "Press [R] to retry if swallowed by the sands.",
+      ];
+      lines.forEach((line, i) => {
+        ctx.fillText(line, this.width * 0.5, 245 + i * 44);
+      });
+      ctx.restore();
+
+      this._drawButton(ctx, "back_instructions", this.width * 0.5 - 110, 515, 220, 44, "BACK TO MENU", "back");
+    }
+
+    _drawHud(ctx, stateManager, level) {
+      ctx.save();
+      ctx.fillStyle = this.config.palette.uiPanel;
+      ctx.fillRect(24, 20, 540, 68);
+      ctx.strokeStyle = "rgba(244, 200, 106, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(24, 20, 540, 68);
+
+      // Level & Timer
+      ctx.fillStyle = this.config.palette.uiText;
+      ctx.font = "600 16px Georgia, serif";
+      ctx.fillText(
+        `LEVEL ${level.id}/${this.config.levels.length} — ${level.name.toUpperCase()}`,
+        40,
+        44
+      );
+
+      // Health bar
+      const hpRatio = Math.max(0, Math.min(1, stateManager.health / stateManager.maxHealth));
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(40, 56, 170, 14);
+      ctx.fillStyle = hpRatio > 0.35 ? "#56e5d5" : "#e97542";
+      ctx.fillRect(40, 56, 170 * hpRatio, 14);
+      ctx.strokeStyle = "rgba(244, 200, 106, 0.45)";
+      ctx.strokeRect(40, 56, 170, 14);
 
       ctx.fillStyle = this.config.palette.uiMuted;
       ctx.font = "14px Georgia, serif";
-      ctx.fillText(`Time: ${levelTime.toFixed(1)}s   |   [P] Pause`, 44, 70);
+      ctx.fillText(`HP ${stateManager.health}/${stateManager.maxHealth}`, 222, 68);
+      ctx.fillText(`SCORE: ${stateManager.score}`, 332, 68);
+      ctx.fillText(`TIME: ${stateManager.levelTime.toFixed(1)}s`, 445, 68);
       ctx.restore();
+
+      // Pause button
+      this._drawButton(ctx, "hud_pause", this.width - 144, 24, 118, 42, "PAUSE", "pause");
+    }
+
+    _drawPauseMenu(ctx, level) {
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 5, 4, 0.62)";
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.config.palette.obeliskGold;
+      ctx.font = "700 44px Georgia, serif";
+      ctx.fillText("PAUSED", this.width * 0.5, this.height * 0.30);
+
+      ctx.fillStyle = this.config.palette.uiMuted;
+      ctx.font = "italic 20px Georgia, serif";
+      ctx.fillText(`Level ${level.id}: ${level.name}`, this.width * 0.5, this.height * 0.36);
+      ctx.restore();
+
+      const btnW = 240;
+      const btnH = 46;
+      const btnX = this.width * 0.5 - btnW * 0.5;
+      this._drawButton(ctx, "resume", btnX, this.height * 0.44, btnW, btnH, "RESUME", "resume");
+      this._drawButton(ctx, "restart", btnX, this.height * 0.53, btnW, btnH, "RESTART LEVEL", "restart");
+      this._drawButton(ctx, "main_menu", btnX, this.height * 0.62, btnW, btnH, "MAIN MENU", "main_menu");
     }
 
     _drawCenteredPanel(ctx, heading, subheading, prompt) {

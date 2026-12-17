@@ -32,13 +32,67 @@
         }
       });
 
-      this.canvas.addEventListener("click", () => {
-        if (this.stateManager.current === GameState.TITLE) {
-          this.stateManager.startGame(0);
-        } else if (this.stateManager.current === GameState.LEVEL_COMPLETE) {
+      this.canvas.addEventListener("mousemove", (event) => {
+        const pos = this._getCanvasCoords(event);
+        const hit = this._findButtonAt(pos.x, pos.y);
+        this.renderer.hoveredButtonId = hit ? hit.id : null;
+        this.canvas.style.cursor = hit ? "pointer" : "default";
+      });
+
+      this.canvas.addEventListener("click", (event) => {
+        const pos = this._getCanvasCoords(event);
+        const hit = this._findButtonAt(pos.x, pos.y);
+        if (hit) {
+          this._handleButtonAction(hit.action);
+          return;
+        }
+        if (this.stateManager.current === GameState.LEVEL_COMPLETE) {
           this.stateManager.nextLevel();
         }
       });
+    }
+
+    _getCanvasCoords(event) {
+      const rect = this.canvas.getBoundingClientRect();
+      const scaleX = Config.canvas.width / rect.width;
+      const scaleY = Config.canvas.height / rect.height;
+      return {
+        x: (event.clientX - rect.left) * scaleX,
+        y: (event.clientY - rect.top) * scaleY,
+      };
+    }
+
+    _findButtonAt(x, y) {
+      return this.renderer.buttons.find(
+        (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
+      );
+    }
+
+    _handleButtonAction(action) {
+      if (action === "play") {
+        this.stateManager.startGame(0);
+      } else if (action === "levels") {
+        this.stateManager.setState(GameState.LEVEL_SELECT);
+      } else if (action === "settings") {
+        this.stateManager.setState(GameState.SETTINGS);
+      } else if (action === "instructions") {
+        this.stateManager.setState(GameState.INSTRUCTIONS);
+      } else if (action === "back" || action === "main_menu") {
+        this.stateManager.setState(GameState.TITLE);
+      } else if (action === "pause" || action === "resume") {
+        this.stateManager.togglePause();
+      } else if (action === "restart") {
+        this.stateManager.startGame(this.stateManager.currentLevelIndex);
+      } else if (action.startsWith("start_level_")) {
+        const idx = parseInt(action.replace("start_level_", ""), 10);
+        this.stateManager.startGame(idx);
+      } else if (action === "toggle_sand") {
+        const levels = [0.5, 1.0, 1.5];
+        const currentIdx = levels.indexOf(this.stateManager.settings.sandIntensity);
+        this.stateManager.settings.sandIntensity = levels[(currentIdx + 1) % levels.length];
+      } else if (action === "toggle_glow") {
+        this.stateManager.settings.runeGlow = !this.stateManager.settings.runeGlow;
+      }
     }
 
     start() {
