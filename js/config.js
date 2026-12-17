@@ -46,11 +46,15 @@
       maxFallSpeed: 900,
     },
     platforms: [
-      { x: 0, y: 590, w: 1280, h: 130, isGround: true },
-      { x: 180, y: 470, w: 210, h: 26 },
-      { x: 510, y: 390, w: 230, h: 26 },
-      { x: 860, y: 455, w: 220, h: 26 },
-      { x: 320, y: 280, w: 180, h: 24 },
+      { x: 0, y: 590, w: 320, h: 130, isGround: true, type: "stable" },
+      { x: 320, y: 590, w: 180, h: 28, type: "unstable" },
+      { x: 500, y: 590, w: 280, h: 130, isGround: true, type: "stable" },
+      { x: 780, y: 590, w: 180, h: 28, type: "unstable" },
+      { x: 960, y: 590, w: 320, h: 130, isGround: true, type: "stable" },
+      { x: 180, y: 465, w: 190, h: 26, type: "stable" },
+      { x: 430, y: 390, w: 170, h: 26, type: "unstable" },
+      { x: 660, y: 340, w: 190, h: 26, type: "stable" },
+      { x: 910, y: 440, w: 170, h: 26, type: "unstable" },
     ],
     levels: [
       {

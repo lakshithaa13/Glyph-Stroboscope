@@ -16,6 +16,7 @@
       this.vy = 0;
       this.facing = 1; // 1 = right, -1 = left
       this.grounded = true;
+      this.standingTile = null;
       this.animState = "idle"; // idle | run | jump | fall
       this.animTime = 0;
       this.jumpBuffered = false;
@@ -68,12 +69,14 @@
       // Vertical move & collision
       this.y += this.vy * dt;
       this.grounded = false;
+      this.standingTile = null;
       for (const plat of platforms) {
         if (this._overlaps(plat)) {
           if (this.vy > 0) {
             this.y = plat.y - this.h;
             this.vy = 0;
             this.grounded = true;
+            this.standingTile = plat;
           } else if (this.vy < 0) {
             this.y = plat.y + plat.h;
             this.vy = 0;
@@ -89,6 +92,10 @@
       } else {
         this.animState = "idle";
       }
+    }
+
+    hasFallen() {
+      return this.y > this.config.canvas.height + 40;
     }
 
     _clampToScreen() {

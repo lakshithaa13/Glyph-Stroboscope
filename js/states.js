@@ -79,7 +79,100 @@
     }
   }
 
+  class PlatformManager {
+    constructor(config) {
+      this.config = config;
+      this.tiles = [];
+      this.dustParticles = [];
+      this.reset();
+    }
+
+    reset() {
+      this.tiles = (this.config.platforms || []).map((p, index) => ({
+        id: index,
+        x: p.x,
+        y: p.y,
+        w: p.w,
+        h: p.h,
+        isGround: Boolean(p.isGround),
+        type: p.type || "stable",
+        state: "intact", // intact | cracking | collapsed
+        countdown: 2.0,
+        respawnTimer: 0,
+        shakeX: 0,
+        shakeY: 0,
+      }));
+      this.dustParticles = [];
+    }
+
+    getSolidTiles() {
+      return this.tiles.filter((t) => t.state !== "collapsed");
+    }
+
+    triggerTile(tile) {
+      if (!tile || tile.type !== "unstable" || tile.state !== "intact") return;
+      tile.state = "cracking";
+      tile.countdown = 2.0;
+    }
+
+    update(dt, standingTile) {
+      if (standingTile) {
+        this.triggerTile(standingTile);
+      }
+
+      for (const tile of this.tiles) {
+        if (tile.state === "cracking") {
+          tile.countdown = Math.max(0, tile.countdown - dt);
+          const progress = 1 - tile.countdown / 2.0;
+          const intensity = 1.5 + progress * 4.5;
+          tile.shakeX = (Math.random() - 0.5) * intensity;
+          tile.shakeY = (Math.random() - 0.5) * (intensity * 0.5);
+
+          if (tile.countdown <= 0) {
+            tile.state = "collapsed";
+            tile.shakeX = 0;
+            tile.shakeY = 0;
+            tile.respawnTimer = 4.5;
+            this._spawnDust(tile);
+          }
+        } else if (tile.state === "collapsed") {
+          tile.respawnTimer -= dt;
+          if (tile.respawnTimer <= 0) {
+            tile.state = "intact";
+            tile.countdown = 2.0;
+          }
+        }
+      }
+
+      for (let i = this.dustParticles.length - 1; i >= 0; i--) {
+        const d = this.dustParticles[i];
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vy += 280 * dt;
+        d.life -= dt;
+        if (d.life <= 0) {
+          this.dustParticles.splice(i, 1);
+        }
+      }
+    }
+
+    _spawnDust(tile) {
+      for (let i = 0; i < 22; i++) {
+        this.dustParticles.push({
+          x: tile.x + Math.random() * tile.w,
+          y: tile.y + Math.random() * tile.h,
+          vx: (Math.random() - 0.5) * 140,
+          vy: -40 - Math.random() * 110,
+          radius: 2.5 + Math.random() * 4.5,
+          life: 0.55 + Math.random() * 0.45,
+          maxLife: 1.0,
+        });
+      }
+    }
+  }
+
   global.ObeliskGame = global.ObeliskGame || {};
   global.ObeliskGame.GameState = GameState;
   global.ObeliskGame.StateManager = StateManager;
+  global.ObeliskGame.PlatformManager = PlatformManager;
 })(window);

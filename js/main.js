@@ -1,12 +1,13 @@
 (function (global) {
   "use strict";
 
-  const { Config, GameState, StateManager, DesertRenderer, Player } = global.ObeliskGame;
+  const { Config, GameState, StateManager, PlatformManager, DesertRenderer, Player } = global.ObeliskGame;
 
   class Game {
     constructor() {
       this.canvas = document.getElementById("gameCanvas");
       this.stateManager = new StateManager(Config);
+      this.platformManager = new PlatformManager(Config);
       this.renderer = new DesertRenderer(this.canvas, Config);
       this.player = new Player(Config);
       this.input = { left: false, right: false, jump: false };
@@ -91,9 +92,14 @@
       );
     }
 
+    _resetLevelEntities() {
+      this.player.reset();
+      this.platformManager.reset();
+    }
+
     _handleButtonAction(action) {
       if (action === "play") {
-        this.player.reset();
+        this._resetLevelEntities();
         this.stateManager.startGame(0);
       } else if (action === "levels") {
         this.stateManager.setState(GameState.LEVEL_SELECT);
@@ -106,11 +112,11 @@
       } else if (action === "pause" || action === "resume") {
         this.stateManager.togglePause();
       } else if (action === "restart") {
-        this.player.reset();
+        this._resetLevelEntities();
         this.stateManager.startGame(this.stateManager.currentLevelIndex);
       } else if (action.startsWith("start_level_")) {
         const idx = parseInt(action.replace("start_level_", ""), 10);
-        this.player.reset();
+        this._resetLevelEntities();
         this.stateManager.startGame(idx);
       } else if (action === "toggle_sand") {
         const levels = [0.5, 1.0, 1.5];
@@ -139,7 +145,18 @@
     update(dt) {
       this.stateManager.update(dt);
       if (this.stateManager.current === GameState.PLAYING) {
-        this.player.update(dt, this.input, Config.platforms);
+        const solidTiles = this.platformManager.getSolidTiles();
+        this.player.update(dt, this.input, solidTiles);
+        this.platformManager.update(dt, this.player.standingTile);
+
+        if (this.player.hasFallen()) {
+          this.stateManager.health = Math.max(0, this.stateManager.health - 25);
+          if (this.stateManager.health <= 0) {
+            this.stateManager.setState(GameState.GAME_OVER);
+          } else {
+            this._resetLevelEntities();
+          }
+        }
       }
       if (this.stateManager.current !== GameState.PAUSED) {
         this.renderer.update(dt, this.stateManager);
@@ -147,7 +164,7 @@
     }
 
     render() {
-      this.renderer.render(this.stateManager, this.player);
+      this.renderer.render(this.stateManager, this.player, this.platformManager);
     }
   }
 

@@ -50,7 +50,7 @@
       }
     }
 
-    render(stateManager, player) {
+    render(stateManager, player, platformManager) {
       const ctx = this.ctx;
       const level = stateManager.currentLevel;
       const t = stateManager.elapsedTime;
@@ -70,7 +70,7 @@
         stateManager.current === GameState.LEVEL_COMPLETE ||
         stateManager.current === GameState.GAME_OVER
       ) {
-        this._drawPlatforms(ctx);
+        this._drawPlatforms(ctx, platformManager);
         if (player) {
           player.render(ctx);
         }
@@ -314,35 +314,65 @@
       ctx.restore();
     }
 
-    _drawPlatforms(ctx) {
-      const platforms = this.config.platforms || [];
+    _drawPlatforms(ctx, platformManager) {
+      const tiles = platformManager ? platformManager.tiles : this.config.platforms || [];
       ctx.save();
-      for (const plat of platforms) {
+      for (const plat of tiles) {
+        if (plat.state === "collapsed") continue;
+
+        const drawX = plat.x + (plat.shakeX || 0);
+        const drawY = plat.y + (plat.shakeY || 0);
+
         if (plat.isGround) {
-          const groundGrad = ctx.createLinearGradient(0, plat.y, 0, plat.y + plat.h);
+          const groundGrad = ctx.createLinearGradient(0, drawY, 0, drawY + plat.h);
           groundGrad.addColorStop(0, "#b86f3e");
           groundGrad.addColorStop(0.2, "#8c4e2a");
           groundGrad.addColorStop(1, "#4e2816");
           ctx.fillStyle = groundGrad;
-          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.fillRect(drawX, drawY, plat.w, plat.h);
 
           ctx.fillStyle = "#e6a468";
-          ctx.fillRect(plat.x, plat.y, plat.w, 4);
+          ctx.fillRect(drawX, drawY, plat.w, 4);
         } else {
-          const platGrad = ctx.createLinearGradient(plat.x, plat.y, plat.x, plat.y + plat.h);
-          platGrad.addColorStop(0, "#d49257");
-          platGrad.addColorStop(1, "#7c4727");
+          const isUnstable = plat.type === "unstable";
+          const platGrad = ctx.createLinearGradient(drawX, drawY, drawX, drawY + plat.h);
+          platGrad.addColorStop(0, isUnstable ? "#c97942" : "#d49257");
+          platGrad.addColorStop(1, isUnstable ? "#69351c" : "#7c4727");
           ctx.fillStyle = platGrad;
           ctx.beginPath();
-          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 5);
+          ctx.roundRect(drawX, drawY, plat.w, plat.h, 5);
           ctx.fill();
 
-          ctx.strokeStyle = "rgba(244, 200, 106, 0.45)";
+          ctx.strokeStyle = isUnstable ? "rgba(255, 165, 92, 0.55)" : "rgba(244, 200, 106, 0.45)";
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
           ctx.fillStyle = "rgba(255, 226, 173, 0.35)";
-          ctx.fillRect(plat.x + 6, plat.y + 2, plat.w - 12, 3);
+          ctx.fillRect(drawX + 6, drawY + 2, plat.w - 12, 3);
+
+          // Cracking animation on unstable tiles
+          if (isUnstable && plat.state === "cracking") {
+            const progress = 1 - plat.countdown / 2.0;
+            ctx.strokeStyle = `rgba(38, 16, 8, ${0.45 + progress * 0.55})`;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(drawX + plat.w * 0.25, drawY + 2);
+            ctx.lineTo(drawX + plat.w * 0.32, drawY + plat.h * (0.4 + progress * 0.5));
+            ctx.moveTo(drawX + plat.w * 0.65, drawY + 2);
+            ctx.lineTo(drawX + plat.w * 0.58, drawY + plat.h * (0.45 + progress * 0.5));
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Sandstone collapse dust particles
+      if (platformManager && platformManager.dustParticles) {
+        for (const d of platformManager.dustParticles) {
+          ctx.globalAlpha = Math.max(0, d.life);
+          ctx.fillStyle = "#e3a86b";
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       ctx.restore();
