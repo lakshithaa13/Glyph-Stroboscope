@@ -22,7 +22,7 @@
       this.jumpBuffered = false;
     }
 
-    update(dt, input, platforms, gears = []) {
+    update(dt, input, platforms, gears = [], windForce = 0) {
       const cfg = this.config.player;
       this.animTime += dt;
 
@@ -47,6 +47,13 @@
         } else {
           this.vx -= Math.sign(this.vx) * drop;
         }
+      }
+
+      // Apply desert wind force (stronger while airborne)
+      if (windForce !== 0) {
+        const airFactor = this.grounded ? 0.55 : 1.0;
+        this.vx += windForce * airFactor * dt * 2.2;
+        this.vx = Math.max(-cfg.moveSpeed * 1.35, Math.min(cfg.moveSpeed * 1.35, this.vx));
       }
 
       // Jump

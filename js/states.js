@@ -362,8 +362,56 @@
     }
   }
 
+  class WindSystem {
+    constructor() {
+      this.reset(false);
+    }
+
+    reset(enabled = false) {
+      this.enabled = enabled;
+      this.direction = 1;
+      this.targetDirection = 1;
+      this.intensity = enabled ? 0.25 : 0.2;
+      this.targetIntensity = this.intensity;
+      this.changeTimer = 4.5;
+      this.maxForce = 210;
+    }
+
+    update(dt, settingsMultiplier = 1.0) {
+      if (!this.enabled) {
+        this.intensity = 0.2 * settingsMultiplier;
+        return;
+      }
+
+      this.changeTimer -= dt;
+      if (this.changeTimer <= 0) {
+        this.changeTimer = 4.0 + Math.random() * 3.5;
+        const presets = [0.22, 0.58, 0.96]; // Calm, Moderate, Strong
+        this.targetIntensity = presets[Math.floor(Math.random() * presets.length)];
+        this.targetDirection = Math.random() < 0.5 ? -1 : 1;
+      }
+
+      const lerpRate = Math.min(1, dt * 0.9);
+      this.intensity += (this.targetIntensity * settingsMultiplier - this.intensity) * lerpRate;
+      this.direction += (this.targetDirection - this.direction) * lerpRate;
+    }
+
+    getForce() {
+      if (!this.enabled) return 0;
+      return this.direction * this.intensity * this.maxForce;
+    }
+
+    getLabel() {
+      const absI = Math.abs(this.intensity);
+      if (absI < 0.38) return "CALM";
+      if (absI < 0.72) return "MODERATE";
+      return "STRONG";
+    }
+  }
+
   global.ObeliskGame = global.ObeliskGame || {};
   global.ObeliskGame.GameState = GameState;
   global.ObeliskGame.StateManager = StateManager;
   global.ObeliskGame.PlatformManager = PlatformManager;
+  global.ObeliskGame.WindSystem = WindSystem;
 })(window);

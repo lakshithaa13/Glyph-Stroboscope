@@ -1,13 +1,14 @@
 (function (global) {
   "use strict";
 
-  const { Config, GameState, StateManager, PlatformManager, DesertRenderer, Player } = global.ObeliskGame;
+  const { Config, GameState, StateManager, PlatformManager, WindSystem, DesertRenderer, Player } = global.ObeliskGame;
 
   class Game {
     constructor() {
       this.canvas = document.getElementById("gameCanvas");
       this.stateManager = new StateManager(Config);
       this.platformManager = new PlatformManager(Config);
+      this.windSystem = new WindSystem();
       this.renderer = new DesertRenderer(this.canvas, Config);
       this.player = new Player(Config);
       this.input = { left: false, right: false, jump: false };
@@ -99,6 +100,7 @@
     _resetLevelEntities(levelIndex = this.stateManager.currentLevelIndex) {
       const level = Config.levels[levelIndex] || Config.levels[0];
       this.platformManager.reset(level);
+      this.windSystem.reset(Boolean(level.windEnabled));
       this.player.reset(this.platformManager.getRespawnPoint());
     }
 
@@ -155,8 +157,9 @@
     update(dt) {
       this.stateManager.update(dt);
       if (this.stateManager.current === GameState.PLAYING) {
+        this.windSystem.update(dt, this.stateManager.settings.sandIntensity);
         const solidTiles = this.platformManager.getSolidTiles();
-        this.player.update(dt, this.input, solidTiles, this.platformManager.gears);
+        this.player.update(dt, this.input, solidTiles, this.platformManager.gears, this.windSystem.getForce());
         this.platformManager.update(dt, this.player.standingTile);
         this.platformManager.checkInteractions(this.player, this.stateManager);
 
@@ -170,12 +173,12 @@
         }
       }
       if (this.stateManager.current !== GameState.PAUSED) {
-        this.renderer.update(dt, this.stateManager);
+        this.renderer.update(dt, this.stateManager, this.windSystem);
       }
     }
 
     render() {
-      this.renderer.render(this.stateManager, this.player, this.platformManager);
+      this.renderer.render(this.stateManager, this.player, this.platformManager, this.windSystem);
     }
   }
 

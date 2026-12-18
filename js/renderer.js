@@ -37,20 +37,24 @@
       return list;
     }
 
-    update(dt, stateManager) {
+    update(dt, stateManager, windSystem = null) {
       const intensity = stateManager.settings ? stateManager.settings.sandIntensity : 1.0;
-      const wind = this.config.environment.windSpeed * stateManager.currentLevel.windMultiplier * intensity;
+      const windDir = windSystem && windSystem.enabled ? windSystem.direction : 1;
+      const windScale = windSystem && windSystem.enabled ? 0.6 + windSystem.intensity * 2.2 : 1.0;
+      const wind = this.config.environment.windSpeed * stateManager.currentLevel.windMultiplier * intensity * windScale;
+
       for (const p of this.particles) {
-        p.x += p.speedX * wind * dt;
+        p.x += p.speedX * wind * windDir * dt;
         p.y += (p.speedY * wind * 0.35 + Math.sin(stateManager.elapsedTime * 1.8 + p.phase) * 6) * dt;
 
         if (p.x > this.width + 10) p.x = -10;
+        if (p.x < -10) p.x = this.width + 10;
         if (p.y < -10) p.y = this.height + 10;
         if (p.y > this.height + 10) p.y = -10;
       }
     }
 
-    render(stateManager, player, platformManager) {
+    render(stateManager, player, platformManager, windSystem = null) {
       const ctx = this.ctx;
       const level = stateManager.currentLevel;
       const t = stateManager.elapsedTime;
@@ -79,9 +83,9 @@
         }
       }
 
-      this._drawParticles(ctx);
+      this._drawParticles(ctx, windSystem);
       this._drawVignette(ctx);
-      this._drawUI(ctx, stateManager);
+      this._drawUI(ctx, stateManager, windSystem);
     }
 
     _drawSky(ctx, level, t) {
@@ -651,7 +655,7 @@
       ctx.restore();
     }
 
-    _drawParticles(ctx) {
+    _drawParticles(ctx, windSystem) {
       ctx.save();
       ctx.fillStyle = "#f7d9a8";
       for (const p of this.particles) {
@@ -659,6 +663,21 @@
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Atmospheric wind-gust streaks when wind is active
+      if (windSystem && windSystem.enabled && windSystem.intensity > 0.35) {
+        ctx.strokeStyle = "rgba(247, 217, 168, 0.22)";
+        ctx.lineWidth = 1.5;
+        const streakLen = 35 + windSystem.intensity * 65;
+        for (let i = 0; i < 10; i++) {
+          const p = this.particles[i * 5];
+          if (!p) continue;
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x - windSystem.direction * streakLen, p.y + 3);
+          ctx.stroke();
+        }
       }
       ctx.restore();
     }
@@ -678,7 +697,7 @@
       ctx.fillRect(0, 0, this.width, this.height);
     }
 
-    _drawUI(ctx, stateManager) {
+    _drawUI(ctx, stateManager, windSystem = null) {
       const { GameState } = global.ObeliskGame;
       const level = stateManager.currentLevel;
       this.buttons = [];
@@ -692,9 +711,9 @@
       } else if (stateManager.current === GameState.INSTRUCTIONS) {
         this._drawInstructions(ctx);
       } else if (stateManager.current === GameState.PLAYING) {
-        this._drawHud(ctx, stateManager, level);
+        this._drawHud(ctx, stateManager, level, windSystem);
       } else if (stateManager.current === GameState.PAUSED) {
-        this._drawHud(ctx, stateManager, level);
+        this._drawHud(ctx, stateManager, level, windSystem);
         this._drawPauseMenu(ctx, level);
       } else if (stateManager.current === GameState.LEVEL_COMPLETE) {
         this._drawLevelComplete(ctx, stateManager, level);
@@ -851,13 +870,14 @@
       this._drawButton(ctx, "back_instructions", this.width * 0.5 - 110, 515, 220, 44, "BACK TO MENU", "back");
     }
 
-    _drawHud(ctx, stateManager, level) {
+    _drawHud(ctx, stateManager, level, windSystem = null) {
       ctx.save();
+      const hudWidth = windSystem && windSystem.enabled ? 710 : 540;
       ctx.fillStyle = this.config.palette.uiPanel;
-      ctx.fillRect(24, 20, 540, 68);
+      ctx.fillRect(24, 20, hudWidth, 68);
       ctx.strokeStyle = "rgba(244, 200, 106, 0.35)";
       ctx.lineWidth = 1;
-      ctx.strokeRect(24, 20, 540, 68);
+      ctx.strokeRect(24, 20, hudWidth, 68);
 
       // Level & Timer
       ctx.fillStyle = this.config.palette.uiText;
@@ -882,6 +902,14 @@
       ctx.fillText(`HP ${stateManager.health}/${stateManager.maxHealth}`, 222, 68);
       ctx.fillText(`SCORE: ${stateManager.score}`, 332, 68);
       ctx.fillText(`TIME: ${stateManager.levelTime.toFixed(1)}s`, 445, 68);
+
+      if (windSystem && windSystem.enabled) {
+        const arrow = windSystem.direction >= 0 ? "→" : "←";
+        const label = windSystem.getLabel();
+        ctx.fillStyle = label === "STRONG" ? "#ff9d5c" : label === "MODERATE" ? "#f4c86a" : "#56e5d5";
+        ctx.font = "600 14px Georgia, serif";
+        ctx.fillText(`WIND: ${arrow} ${label}`, 565, 68);
+      }
       ctx.restore();
 
       // Pause button
