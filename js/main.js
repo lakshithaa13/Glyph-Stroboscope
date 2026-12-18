@@ -159,8 +159,9 @@
       if (this.stateManager.current === GameState.PLAYING) {
         this.windSystem.update(dt, this.stateManager.settings.sandIntensity);
         const solidTiles = this.platformManager.getSolidTiles();
-        this.player.update(dt, this.input, solidTiles, this.platformManager.gears, this.windSystem.getForce());
-        this.platformManager.update(dt, this.player.standingTile);
+        const windForce = this.windSystem.getForce();
+        this.player.update(dt, this.input, solidTiles, this.platformManager.gears, windForce);
+        this.platformManager.update(dt, this.player.standingTile, windForce);
         this.platformManager.checkInteractions(this.player, this.stateManager);
 
         if (this.player.hasFallen()) {

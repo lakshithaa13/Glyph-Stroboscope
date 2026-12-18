@@ -118,6 +118,7 @@
         h: p.h,
         isGround: Boolean(p.isGround),
         type: p.type || "stable",
+        groupId: p.groupId || null,
         state: "intact", // intact | cracking | collapsed
         countdown: 2.0,
         respawnTimer: 0,
@@ -216,10 +217,23 @@
       ];
     }
 
+    isUnstableType(type) {
+      return type === "unstable" || type === "unstable_warning" || type === "unstable_linked";
+    }
+
     triggerTile(tile) {
-      if (!tile || tile.type !== "unstable" || tile.state !== "intact") return;
+      if (!tile || !this.isUnstableType(tile.type) || tile.state !== "intact") return;
       tile.state = "cracking";
       tile.countdown = 2.0;
+
+      if (tile.groupId) {
+        for (const other of this.tiles) {
+          if (other.id !== tile.id && other.groupId === tile.groupId && other.state === "intact") {
+            other.state = "cracking";
+            other.countdown = 2.0;
+          }
+        }
+      }
     }
 
     getNearestReadyStation(player) {
@@ -252,7 +266,7 @@
       return true;
     }
 
-    update(dt, standingTile) {
+    update(dt, standingTile, windForce = 0) {
       if (standingTile) {
         this.triggerTile(standingTile);
       }
@@ -264,6 +278,18 @@
           const intensity = 1.5 + progress * 4.5;
           tile.shakeX = (Math.random() - 0.5) * intensity;
           tile.shakeY = (Math.random() - 0.5) * (intensity * 0.5);
+
+          // Falling sand particles during cracking
+          if (Math.random() < 0.35 + progress * 0.45) {
+            this.dustParticles.push({
+              x: tile.x + Math.random() * tile.w,
+              y: tile.y + tile.h,
+              vx: windForce * 0.25 + (Math.random() - 0.5) * 20,
+              vy: 30 + Math.random() * 50,
+              radius: 1.5 + Math.random() * 2.0,
+              life: 0.4 + Math.random() * 0.35,
+            });
+          }
 
           if (tile.countdown <= 0) {
             tile.state = "collapsed";
@@ -337,7 +363,7 @@
 
       for (let i = this.dustParticles.length - 1; i >= 0; i--) {
         const d = this.dustParticles[i];
-        d.x += d.vx * dt;
+        d.x += (d.vx + windForce * 0.35) * dt;
         d.y += d.vy * dt;
         d.vy += 280 * dt;
         d.life -= dt;

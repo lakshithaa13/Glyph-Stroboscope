@@ -611,32 +611,65 @@
           ctx.fillStyle = "#e6a468";
           ctx.fillRect(drawX, drawY, plat.w, 4);
         } else {
-          const isUnstable = plat.type === "unstable";
+          const isUnstable =
+            plat.type === "unstable" ||
+            plat.type === "unstable_warning" ||
+            plat.type === "unstable_linked";
+          const isWarning = plat.type === "unstable_warning";
+          const isLinked = plat.type === "unstable_linked";
+
           const platGrad = ctx.createLinearGradient(drawX, drawY, drawX, drawY + plat.h);
-          platGrad.addColorStop(0, isUnstable ? "#c97942" : "#d49257");
-          platGrad.addColorStop(1, isUnstable ? "#69351c" : "#7c4727");
+          if (isLinked) {
+            platGrad.addColorStop(0, "#b85c42");
+            platGrad.addColorStop(1, "#5c2618");
+          } else if (isWarning) {
+            platGrad.addColorStop(0, "#d98f45");
+            platGrad.addColorStop(1, "#703c19");
+          } else if (isUnstable) {
+            platGrad.addColorStop(0, "#c97942");
+            platGrad.addColorStop(1, "#69351c");
+          } else {
+            platGrad.addColorStop(0, "#d49257");
+            platGrad.addColorStop(1, "#7c4727");
+          }
           ctx.fillStyle = platGrad;
           ctx.beginPath();
           ctx.roundRect(drawX, drawY, plat.w, plat.h, 5);
           ctx.fill();
 
-          ctx.strokeStyle = isUnstable ? "rgba(255, 165, 92, 0.55)" : "rgba(244, 200, 106, 0.45)";
+          ctx.strokeStyle = isLinked
+            ? "rgba(255, 110, 82, 0.65)"
+            : isUnstable
+            ? "rgba(255, 165, 92, 0.55)"
+            : "rgba(244, 200, 106, 0.45)";
           ctx.lineWidth = 1.5;
           ctx.stroke();
 
           ctx.fillStyle = "rgba(255, 226, 173, 0.35)";
           ctx.fillRect(drawX + 6, drawY + 2, plat.w - 12, 3);
 
-          // Cracking animation on unstable tiles
+          // Warning signal for unstable_warning tiles
+          if (isWarning && plat.state === "cracking") {
+            ctx.fillStyle = "#ffd269";
+            ctx.font = "700 14px Georgia, serif";
+            ctx.textAlign = "center";
+            ctx.fillText(`! ${plat.countdown.toFixed(1)}s`, drawX + plat.w * 0.5, drawY - 8);
+          }
+
+          // Progressive cracking animation on all unstable tiles
           if (isUnstable && plat.state === "cracking") {
             const progress = 1 - plat.countdown / 2.0;
             ctx.strokeStyle = `rgba(38, 16, 8, ${0.45 + progress * 0.55})`;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(drawX + plat.w * 0.25, drawY + 2);
-            ctx.lineTo(drawX + plat.w * 0.32, drawY + plat.h * (0.4 + progress * 0.5));
+            ctx.lineTo(drawX + plat.w * 0.32, drawY + plat.h * (0.4 + progress * 0.55));
             ctx.moveTo(drawX + plat.w * 0.65, drawY + 2);
             ctx.lineTo(drawX + plat.w * 0.58, drawY + plat.h * (0.45 + progress * 0.5));
+            if (progress > 0.45) {
+              ctx.moveTo(drawX + plat.w * 0.45, drawY + plat.h - 2);
+              ctx.lineTo(drawX + plat.w * 0.48, drawY + plat.h * (0.6 - progress * 0.4));
+            }
             ctx.stroke();
           }
         }
