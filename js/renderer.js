@@ -526,7 +526,7 @@
         ctx.fillStyle = "#8c5c3e";
         ctx.fillRect(st.x - 12, st.y - 48, 24, 6);
 
-        // Glowing etched symbol
+        // Unique glowing etched symbol
         const glowColor = isPulsing ? "#56e5d5" : isReady ? "#f4c86a" : "#7c6756";
         ctx.strokeStyle = glowColor;
         ctx.fillStyle = glowColor;
@@ -534,12 +534,38 @@
         ctx.shadowBlur = isReady || isPulsing ? 12 + Math.sin(t * 4) * 4 : 0;
         ctx.lineWidth = 2;
 
-        ctx.beginPath();
-        ctx.arc(st.x, st.y - 26, 7, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(st.x, st.y - 26, 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        if (st.symbol === "ankh") {
+          ctx.beginPath();
+          ctx.arc(st.x, st.y - 31, 4.5, 0, Math.PI * 2);
+          ctx.moveTo(st.x, st.y - 26);
+          ctx.lineTo(st.x, st.y - 16);
+          ctx.moveTo(st.x - 5, st.y - 22);
+          ctx.lineTo(st.x + 5, st.y - 22);
+          ctx.stroke();
+        } else if (st.symbol === "eye") {
+          ctx.beginPath();
+          ctx.ellipse(st.x, st.y - 26, 7, 4, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(st.x, st.y - 26, 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.arc(st.x, st.y - 26, 7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(st.x, st.y - 26, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Clear active / inactive status indicator above station
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.textAlign = "center";
+        ctx.font = "600 10px Georgia, serif";
+        ctx.fillStyle = isPulsing ? "#56e5d5" : isReady ? "#f4c86a" : "#8c7a6b";
+        ctx.fillText(isPulsing ? "ACTIVE" : isReady ? "READY" : "INACTIVE", st.x, st.y - 52);
+        ctx.restore();
 
         // Expanding stroboscope pulse wave & beams to connected gears
         if (isPulsing) {
