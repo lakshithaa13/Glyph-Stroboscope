@@ -619,13 +619,14 @@
       ctx.restore();
 
       const btnW = 240;
-      const btnH = 46;
+      const btnH = 44;
       const btnX = this.width * 0.5 - btnW * 0.5;
       const hasNext = stateManager.currentLevelIndex + 1 < this.config.levels.length;
       if (hasNext) {
-        this._drawButton(ctx, "next_level", btnX, this.height * 0.52, btnW, btnH, "NEXT LEVEL", "next_level");
+        this._drawButton(ctx, "continue_level", btnX, this.height * 0.50, btnW, btnH, "CONTINUE", "continue");
       }
-      this._drawButton(ctx, "complete_menu", btnX, this.height * 0.61, btnW, btnH, "MAIN MENU", "main_menu");
+      this._drawButton(ctx, "replay_level", btnX, this.height * 0.59, btnW, btnH, "REPLAY", "replay");
+      this._drawButton(ctx, "complete_menu", btnX, this.height * 0.68, btnW, btnH, "MAIN MENU", "main_menu");
     }
 
     _drawPlatforms(ctx, platformManager) {

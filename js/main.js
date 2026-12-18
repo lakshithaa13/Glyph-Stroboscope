@@ -108,9 +108,12 @@
       if (action === "play") {
         this._resetLevelEntities(0);
         this.stateManager.startGame(0);
-      } else if (action === "next_level") {
+      } else if (action === "next_level" || action === "continue") {
         this.stateManager.nextLevel();
         this._resetLevelEntities(this.stateManager.currentLevelIndex);
+      } else if (action === "replay" || action === "restart") {
+        this._resetLevelEntities(this.stateManager.currentLevelIndex);
+        this.stateManager.startGame(this.stateManager.currentLevelIndex);
       } else if (action === "levels") {
         this.stateManager.setState(GameState.LEVEL_SELECT);
       } else if (action === "settings") {
@@ -121,9 +124,6 @@
         this.stateManager.setState(GameState.TITLE);
       } else if (action === "pause" || action === "resume") {
         this.stateManager.togglePause();
-      } else if (action === "restart") {
-        this._resetLevelEntities(this.stateManager.currentLevelIndex);
-        this.stateManager.startGame(this.stateManager.currentLevelIndex);
       } else if (action.startsWith("start_level_")) {
         const idx = parseInt(action.replace("start_level_", ""), 10);
         if (idx <= this.stateManager.unlockedLevelIndex) {
