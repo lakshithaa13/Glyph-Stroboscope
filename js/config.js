@@ -185,8 +185,8 @@
           { x: 760, y: 325, w: 135, h: 22, gearId: "e2", axis: "y", range: 70, speed: 1.25 },
         ],
         stroboscopeStations: [
-          { id: "es1", x: 500, y: 470, gearIds: ["e1"], freezeDuration: 3.5, cooldownDuration: 4.5 },
-          { id: "es2", x: 930, y: 440, gearIds: ["e2"], freezeDuration: 3.5, cooldownDuration: 4.5 },
+          { id: "es1", x: 500, y: 470, gearIds: ["e1"], freezeDuration: 4.0, cooldownDuration: 4.5 },
+          { id: "es2", x: 930, y: 440, gearIds: ["e2"], freezeDuration: 4.0, cooldownDuration: 4.5 },
         ],
         checkpoints: [{ x: 610, y: 270 }],
         objective: { x: 285, y: 295, name: "Sun Relic" },

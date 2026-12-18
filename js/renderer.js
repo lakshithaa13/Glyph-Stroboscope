@@ -431,7 +431,8 @@
           ctx.fillStyle = isFrozen ? "#56e5d5" : "#ffd269";
           ctx.font = "600 11px Georgia, serif";
           ctx.textAlign = "center";
-          ctx.fillText(gear.strobeState.toUpperCase(), gear.x, gear.y - r - 16);
+          const stateLabel = isFrozen ? `FROZEN ${gear.freezeTimer.toFixed(1)}s` : gear.strobeState.toUpperCase();
+          ctx.fillText(stateLabel, gear.x, gear.y - r - 16);
           ctx.restore();
         }
         // Wind-driven speed indicator on active gears
