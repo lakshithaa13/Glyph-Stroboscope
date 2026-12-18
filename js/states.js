@@ -104,7 +104,7 @@
       const moving = src.movingPlatforms || this.config.movingPlatforms || [];
       const stations = src.stroboscopeStations || this.config.stroboscopeStations || [];
       const checkpoints = src.checkpoints || this.config.checkpoints || [];
-      const objective = src.objective || this.config.objective || null;
+      const rawObjectives = src.objectives || (src.objective ? [src.objective] : this.config.objective ? [this.config.objective] : []);
       const exit = src.exit || this.config.exit || null;
 
       this.spawnPoint = src.spawn ? { ...src.spawn } : { x: 120, y: this.config.environment.groundY - 62 };
@@ -164,9 +164,17 @@
         y: cp.y,
         activated: false,
       }));
-      this.objective = objective ? { ...objective, collected: false } : null;
+      this.objectives = rawObjectives.map((obj, idx) => ({
+        id: obj.id || `obj_${idx}`,
+        ...obj,
+        collected: false,
+      }));
       this.exit = exit ? { ...exit } : null;
       this.dustParticles = [];
+    }
+
+    areAllObjectivesCollected() {
+      return this.objectives.every((o) => o.collected);
     }
 
     getRespawnPoint() {
@@ -193,16 +201,18 @@
         }
       }
 
-      if (this.objective && !this.objective.collected) {
-        const dx = px - this.objective.x;
-        const dy = py - this.objective.y;
-        if (dx * dx + dy * dy <= 34 * 34) {
-          this.objective.collected = true;
-          stateManager.score += 150;
+      for (const obj of this.objectives) {
+        if (!obj.collected) {
+          const dx = px - obj.x;
+          const dy = py - obj.y;
+          if (dx * dx + dy * dy <= 34 * 34) {
+            obj.collected = true;
+            stateManager.score += 100;
+          }
         }
       }
 
-      if (this.exit && (!this.objective || this.objective.collected)) {
+      if (this.exit && this.areAllObjectivesCollected()) {
         const dx = px - this.exit.x;
         const dy = py - (this.exit.y - 36);
         if (dx * dx + dy * dy <= 44 * 44) {

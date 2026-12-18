@@ -188,9 +188,16 @@
           { id: "es1", x: 500, y: 470, gearIds: ["e1"], freezeDuration: 4.0, cooldownDuration: 4.5 },
           { id: "es2", x: 930, y: 440, gearIds: ["e2"], freezeDuration: 4.0, cooldownDuration: 4.5 },
         ],
-        checkpoints: [{ x: 610, y: 270 }],
-        objective: { x: 285, y: 295, name: "Sun Relic" },
-        exit: { x: 1080, y: 250 },
+        checkpoints: [
+          { x: 490, y: 470 },
+          { x: 960, y: 440 },
+        ],
+        objectives: [
+          { id: "sym1", x: 285, y: 295, name: "Eye of Ra", symbol: "eye" },
+          { id: "sym2", x: 625, y: 225, name: "Ankh of Time", symbol: "ankh" },
+          { id: "sym3", x: 1020, y: 205, name: "Scarab Seal", symbol: "scarab" },
+        ],
+        exit: { x: 1130, y: 250 },
       },
       {
         id: 4,

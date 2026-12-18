@@ -546,10 +546,11 @@
         ctx.shadowBlur = 0;
       }
 
-      // Objective (Sun Relic)
-      const obj = platformManager.objective;
-      if (obj && !obj.collected) {
-        const bobY = obj.y + Math.sin(t * 3) * 5;
+      // Objectives (Ancient Symbols / Sun Relics)
+      const objectives = platformManager.objectives || [];
+      for (const obj of objectives) {
+        if (obj.collected) continue;
+        const bobY = obj.y + Math.sin(t * 3 + obj.x * 0.01) * 5;
         ctx.save();
         ctx.translate(obj.x, bobY);
         ctx.rotate(t * 1.4);
@@ -569,7 +570,8 @@
       // Exit Portal
       const exit = platformManager.exit;
       if (exit) {
-        const isOpen = !obj || obj.collected;
+        const isOpen = platformManager.areAllObjectivesCollected();
+        const collectedCount = objectives.filter((o) => o.collected).length;
         ctx.fillStyle = "#4b3022";
         ctx.fillRect(exit.x - 26, exit.y - 72, 52, 72);
         ctx.fillStyle = isOpen ? "rgba(86, 229, 213, 0.78)" : "rgba(40, 22, 16, 0.85)";
@@ -583,7 +585,11 @@
         ctx.fillStyle = isOpen ? "#56e5d5" : "#cbb18b";
         ctx.font = "600 12px Georgia, serif";
         ctx.textAlign = "center";
-        ctx.fillText(isOpen ? "EXIT" : "RELIC LOCKED", exit.x, exit.y - 80);
+        ctx.fillText(
+          isOpen ? "EXIT" : `${collectedCount}/${objectives.length} RELICS`,
+          exit.x,
+          exit.y - 80
+        );
       }
 
       ctx.restore();
