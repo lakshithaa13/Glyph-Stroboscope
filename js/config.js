@@ -207,6 +207,43 @@
         skyHorizon: "#e97542",
         windMultiplier: 1.75,
         runeColor: "#ff9d5c",
+        windEnabled: true,
+        theme: "crimson_monoliths",
+        spawn: { x: 60, y: 520 },
+        platforms: [
+          { x: 0, y: 590, w: 190, h: 130, isGround: true, type: "stable" },
+          { x: 230, y: 525, w: 190, h: 24, type: "bridge" },
+          { x: 465, y: 465, w: 150, h: 26, type: "unstable_warning" },
+          { x: 665, y: 465, w: 185, h: 24, type: "bridge" },
+          { x: 900, y: 525, w: 140, h: 26, type: "unstable" },
+          { x: 1080, y: 590, w: 200, h: 130, isGround: true, type: "stable" },
+          { x: 140, y: 345, w: 170, h: 26, type: "stable" },
+          { x: 480, y: 290, w: 170, h: 26, type: "unstable_linked", groupId: "l4A" },
+          { x: 665, y: 290, w: 170, h: 26, type: "unstable_linked", groupId: "l4A" },
+          { x: 980, y: 260, w: 220, h: 26, type: "stable" },
+        ],
+        gears: [
+          { id: "m1", x: 350, y: 290, radius: 52, teeth: 14, speed: 1.5 },
+          { id: "m2", x: 890, y: 250, radius: 60, teeth: 16, speed: -1.2 },
+        ],
+        movingPlatforms: [
+          { x: 335, y: 360, w: 125, h: 22, gearId: "m1", axis: "y", range: 70, speed: 1.4 },
+          { x: 840, y: 340, w: 130, h: 22, gearId: "m2", axis: "x", range: 85, speed: 1.3 },
+        ],
+        stroboscopeStations: [
+          { id: "ms1", x: 220, y: 345, gearIds: ["m1"], freezeDuration: 4.0, cooldownDuration: 4.5 },
+          { id: "ms2", x: 755, y: 465, gearIds: ["m2"], freezeDuration: 4.0, cooldownDuration: 4.5 },
+        ],
+        checkpoints: [
+          { x: 540, y: 465 },
+          { x: 1030, y: 260 },
+        ],
+        objectives: [
+          { id: "l4_1", x: 225, y: 300, name: "Crimson Seal", symbol: "eye" },
+          { id: "l4_2", x: 655, y: 245, name: "Sirocco Key", symbol: "ankh" },
+          { id: "l4_3", x: 1140, y: 545, name: "Monolith Core", symbol: "scarab" },
+        ],
+        exit: { x: 1140, y: 260 },
       },
       {
         id: 5,

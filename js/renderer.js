@@ -65,6 +65,9 @@
       this._drawSky(ctx, level, t);
       this._drawSun(ctx, t);
       this._drawDunes(ctx, t);
+      if (level.theme === "crimson_monoliths") {
+        this._drawLevel4MonolithsAndTemple(ctx, level, t);
+      }
       this._drawObelisk(ctx, level, t, stateManager);
       this._drawForegroundSand(ctx, t);
 
@@ -200,6 +203,65 @@
       ctx.globalAlpha = 0.09;
       ctx.fillStyle = "#ffcf8c";
       ctx.fillRect(0, this.height * 0.6 + Math.sin(t * 1.2) * 2, this.width, 8);
+      ctx.restore();
+    }
+
+    _drawLevel4MonolithsAndTemple(ctx, level, t) {
+      ctx.save();
+
+      // Massive distant sandstone monoliths
+      const monoliths = [
+        { x: 110, y: 180, w: 95, h: 420 },
+        { x: 470, y: 140, w: 120, h: 460 },
+        { x: 980, y: 165, w: 110, h: 435 },
+      ];
+      for (const m of monoliths) {
+        const grad = ctx.createLinearGradient(m.x, m.y, m.x + m.w, m.y + m.h);
+        grad.addColorStop(0, "#5e2922");
+        grad.addColorStop(1, "#2a1210");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(m.x + 12, m.y);
+        ctx.lineTo(m.x + m.w - 12, m.y);
+        ctx.lineTo(m.x + m.w, m.y + m.h);
+        ctx.lineTo(m.x, m.y + m.h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle glowing rune seam on monolith
+        ctx.strokeStyle = level.runeColor;
+        ctx.globalAlpha = 0.28 + Math.sin(t * 2 + m.x) * 0.12;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(m.x + m.w * 0.5, m.y + 40);
+        ctx.lineTo(m.x + m.w * 0.5, m.y + m.h - 80);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Detailed temple colonnade silhouette
+      ctx.fillStyle = "rgba(42, 18, 15, 0.72)";
+      ctx.fillRect(260, 410, 220, 18);
+      for (let i = 0; i < 4; i++) {
+        ctx.fillRect(275 + i * 56, 428, 22, 162);
+      }
+
+      // Cinematic volumetric sunbeams
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < 3; i++) {
+        const beamGrad = ctx.createLinearGradient(220 + i * 260, 60, 460 + i * 280, 620);
+        beamGrad.addColorStop(0, "rgba(255, 168, 92, 0.14)");
+        beamGrad.addColorStop(1, "rgba(255, 120, 60, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(180 + i * 260, 60);
+        ctx.lineTo(290 + i * 260, 60);
+        ctx.lineTo(520 + i * 280, 620);
+        ctx.lineTo(350 + i * 280, 620);
+        ctx.closePath();
+        ctx.fill();
+      }
+
       ctx.restore();
     }
 
@@ -685,6 +747,13 @@
 
           ctx.fillStyle = "rgba(255, 226, 173, 0.35)";
           ctx.fillRect(drawX + 6, drawY + 2, plat.w - 12, 3);
+
+          // Ancient bridge arch supports
+          if (plat.type === "bridge") {
+            ctx.fillStyle = "rgba(75, 42, 24, 0.75)";
+            ctx.fillRect(drawX + 12, drawY + plat.h, 12, 26);
+            ctx.fillRect(drawX + plat.w - 24, drawY + plat.h, 12, 26);
+          }
 
           // Warning signal for unstable_warning tiles
           if (isWarning && plat.state === "cracking") {
