@@ -220,7 +220,7 @@
           { x: 140, y: 345, w: 170, h: 26, type: "stable" },
           { x: 480, y: 290, w: 170, h: 26, type: "unstable_linked", groupId: "l4A" },
           { x: 665, y: 290, w: 170, h: 26, type: "unstable_linked", groupId: "l4A" },
-          { x: 980, y: 260, w: 220, h: 26, type: "stable" },
+          { x: 980, y: 260, w: 220, h: 26, type: "stable", blocked: true },
         ],
         gears: [
           { id: "m1", x: 350, y: 290, radius: 52, teeth: 14, speed: 1.5 },
@@ -232,9 +232,9 @@
           { x: 840, y: 340, w: 130, h: 22, gearId: "m2", axis: "x", range: 85, speed: 1.3 },
         ],
         stroboscopeStations: [
-          { id: "ms1", x: 220, y: 345, gearIds: ["m1"], symbol: "sun", freezeDuration: 4.0, cooldownDuration: 4.5 },
-          { id: "ms2", x: 755, y: 465, gearIds: ["m2"], symbol: "eye", freezeDuration: 4.0, cooldownDuration: 4.5 },
-          { id: "ms3", x: 520, y: 465, gearIds: ["m3"], symbol: "ankh", freezeDuration: 4.0, cooldownDuration: 4.5 },
+          { id: "ms1", x: 220, y: 345, gearIds: ["m1"], symbol: "sun", order: 1, freezeDuration: 4.0, cooldownDuration: 4.5 },
+          { id: "ms2", x: 755, y: 465, gearIds: ["m2"], symbol: "eye", order: 3, freezeDuration: 4.0, cooldownDuration: 4.5 },
+          { id: "ms3", x: 520, y: 465, gearIds: ["m3"], symbol: "ankh", order: 2, freezeDuration: 4.0, cooldownDuration: 4.5 },
         ],
         checkpoints: [
           { x: 540, y: 465 },

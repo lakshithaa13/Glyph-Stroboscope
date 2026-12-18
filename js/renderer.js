@@ -516,6 +516,26 @@
       const nearest = platformManager.getNearestReadyStation(player);
 
       ctx.save();
+      // Draw obelisk network connection lines for ordered stations
+      const ordered = platformManager.stations
+        .filter((s) => typeof s.order === "number")
+        .sort((a, b) => a.order - b.order);
+      if (ordered.length > 1) {
+        ctx.save();
+        ctx.strokeStyle = platformManager.networkUnlocked
+          ? "rgba(86, 229, 213, 0.5)"
+          : "rgba(244, 200, 106, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 8]);
+        ctx.beginPath();
+        ordered.forEach((s, idx) => {
+          if (idx === 0) ctx.moveTo(s.x, s.y - 26);
+          else ctx.lineTo(s.x, s.y - 26);
+        });
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (const st of platformManager.stations) {
         const isPulsing = st.state === "pulsing";
         const isReady = st.state === "ready";
@@ -564,7 +584,12 @@
         ctx.textAlign = "center";
         ctx.font = "600 10px Georgia, serif";
         ctx.fillStyle = isPulsing ? "#56e5d5" : isReady ? "#f4c86a" : "#8c7a6b";
-        ctx.fillText(isPulsing ? "ACTIVE" : isReady ? "READY" : "INACTIVE", st.x, st.y - 52);
+        const orderPrefix = typeof st.order === "number" ? `#${st.order} ` : "";
+        ctx.fillText(
+          `${orderPrefix}${isPulsing ? "ACTIVE" : isReady ? "READY" : "INACTIVE"}`,
+          st.x,
+          st.y - 52
+        );
         ctx.restore();
 
         // Expanding stroboscope pulse wave & beams to connected gears
@@ -718,13 +743,30 @@
     }
 
     _drawPlatforms(ctx, platformManager) {
-      const tiles = platformManager ? platformManager.getSolidTiles() : this.config.platforms || [];
+      const tiles = platformManager
+        ? [...platformManager.tiles.filter((t) => t.state !== "collapsed"), ...(platformManager.movingPlatforms || [])]
+        : this.config.platforms || [];
       ctx.save();
       for (const plat of tiles) {
         if (plat.state === "collapsed") continue;
 
         const drawX = plat.x + (plat.shakeX || 0);
         const drawY = plat.y + (plat.shakeY || 0);
+
+        if (plat.blocked) {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          ctx.strokeStyle = "#ff9d5c";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.strokeRect(drawX, drawY, plat.w, plat.h);
+          ctx.fillStyle = "#ff9d5c";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("LOCKED — ACTIVATE OBELISK NETWORK", drawX + plat.w * 0.5, drawY - 8);
+          ctx.restore();
+          continue;
+        }
 
         if (plat.isGround) {
           const groundGrad = ctx.createLinearGradient(0, drawY, 0, drawY + plat.h);

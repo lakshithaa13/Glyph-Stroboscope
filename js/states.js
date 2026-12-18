@@ -119,6 +119,7 @@
         isGround: Boolean(p.isGround),
         type: p.type || "stable",
         groupId: p.groupId || null,
+        blocked: Boolean(p.blocked),
         state: "intact", // intact | cracking | collapsed
         countdown: 2.0,
         respawnTimer: 0,
@@ -164,11 +165,15 @@
         y: cp.y,
         activated: false,
       }));
+      this.objective = null;
       this.objectives = rawObjectives.map((obj, idx) => ({
         id: obj.id || `obj_${idx}`,
         ...obj,
         collected: false,
       }));
+      this.networkSequenceStep = 0;
+      this.networkTotalSteps = this.stations.filter((s) => typeof s.order === "number").length;
+      this.networkUnlocked = this.networkTotalSteps === 0;
       this.exit = exit ? { ...exit } : null;
       this.dustParticles = [];
     }
@@ -223,7 +228,7 @@
 
     getSolidTiles() {
       return [
-        ...this.tiles.filter((t) => t.state !== "collapsed"),
+        ...this.tiles.filter((t) => t.state !== "collapsed" && !t.blocked),
         ...this.movingPlatforms,
       ];
     }
@@ -274,7 +279,47 @@
           gear.freezeTimer = st.freezeDuration;
         }
       }
+
+      // Obelisk network sequence check
+      if (this.networkTotalSteps > 0 && !this.networkUnlocked && typeof st.order === "number") {
+        if (st.order === this.networkSequenceStep + 1) {
+          this.networkSequenceStep += 1;
+          this._playTone(440 + this.networkSequenceStep * 110, 0.18, "sine");
+          if (this.networkSequenceStep >= this.networkTotalSteps) {
+            this.networkUnlocked = true;
+            for (const tile of this.tiles) {
+              tile.blocked = false;
+            }
+            this._playTone(880, 0.35, "triangle");
+          }
+        } else {
+          this.networkSequenceStep = 0;
+          this._playTone(190, 0.22, "sawtooth");
+        }
+      } else {
+        this._playTone(520, 0.14, "sine");
+      }
       return true;
+    }
+
+    _playTone(freq, duration, type = "sine") {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this._audioCtx) this._audioCtx = new AudioCtx();
+        const osc = this._audioCtx.createOscillator();
+        const gain = this._audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, this._audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this._audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this._audioCtx.destination);
+        osc.start();
+        osc.stop(this._audioCtx.currentTime + duration);
+      } catch (_) {
+        // Ignore audio errors if blocked by browser autoplay policy
+      }
     }
 
     update(dt, standingTile, windForce = 0, windSystem = null) {
