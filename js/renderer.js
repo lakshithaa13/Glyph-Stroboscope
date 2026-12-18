@@ -105,6 +105,16 @@
         ctx.beginPath();
         ctx.ellipse(this.width * 0.5, y, this.width * 0.65, 22, 0, 0, Math.PI * 2);
         ctx.fill();
+        // Wind-driven speed indicator on active gears
+        if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
+          ctx.save();
+          const boosted = gear.windMultiplier > 1.0;
+          ctx.fillStyle = boosted ? "#ff9d5c" : "#56e5d5";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`×${gear.windMultiplier.toFixed(1)}`, gear.x, gear.y + r + 18);
+          ctx.restore();
+        }
       }
       ctx.restore();
     }
@@ -424,6 +434,16 @@
           ctx.fillText(gear.strobeState.toUpperCase(), gear.x, gear.y - r - 16);
           ctx.restore();
         }
+        // Wind-driven speed indicator on active gears
+        if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
+          ctx.save();
+          const boosted = gear.windMultiplier > 1.0;
+          ctx.fillStyle = boosted ? "#ff9d5c" : "#56e5d5";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`×${gear.windMultiplier.toFixed(1)}`, gear.x, gear.y + r + 18);
+          ctx.restore();
+        }
       }
       ctx.restore();
     }
@@ -492,6 +512,16 @@
             ? `PULSING (${st.pulseTimer.toFixed(1)}s)`
             : `RECHARGING (${st.cooldownTimer.toFixed(1)}s)`;
           ctx.fillText(label, st.x, st.y - 62);
+          ctx.restore();
+        }
+        // Wind-driven speed indicator on active gears
+        if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
+          ctx.save();
+          const boosted = gear.windMultiplier > 1.0;
+          ctx.fillStyle = boosted ? "#ff9d5c" : "#56e5d5";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`×${gear.windMultiplier.toFixed(1)}`, gear.x, gear.y + r + 18);
           ctx.restore();
         }
       }
@@ -684,6 +714,16 @@
           ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
           ctx.fill();
         }
+        // Wind-driven speed indicator on active gears
+        if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
+          ctx.save();
+          const boosted = gear.windMultiplier > 1.0;
+          ctx.fillStyle = boosted ? "#ff9d5c" : "#56e5d5";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`×${gear.windMultiplier.toFixed(1)}`, gear.x, gear.y + r + 18);
+          ctx.restore();
+        }
       }
       ctx.restore();
     }
@@ -710,6 +750,16 @@
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x - windSystem.direction * streakLen, p.y + 3);
           ctx.stroke();
+        }
+        // Wind-driven speed indicator on active gears
+        if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
+          ctx.save();
+          const boosted = gear.windMultiplier > 1.0;
+          ctx.fillStyle = boosted ? "#ff9d5c" : "#56e5d5";
+          ctx.font = "600 11px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`×${gear.windMultiplier.toFixed(1)}`, gear.x, gear.y + r + 18);
+          ctx.restore();
         }
       }
       ctx.restore();

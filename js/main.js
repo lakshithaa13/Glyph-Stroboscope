@@ -161,7 +161,7 @@
         const solidTiles = this.platformManager.getSolidTiles();
         const windForce = this.windSystem.getForce();
         this.player.update(dt, this.input, solidTiles, this.platformManager.gears, windForce);
-        this.platformManager.update(dt, this.player.standingTile, windForce);
+        this.platformManager.update(dt, this.player.standingTile, windForce, this.windSystem);
         this.platformManager.checkInteractions(this.player, this.stateManager);
 
         if (this.player.hasFallen()) {

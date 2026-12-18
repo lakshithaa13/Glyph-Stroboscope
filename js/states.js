@@ -130,6 +130,7 @@
         angle: 0,
         strobeState: "rotating", // rotating | slowing | frozen | resuming
         speedScale: 1.0,
+        windMultiplier: 1.0,
         freezeTimer: 0,
       }));
       this.stations = stations.map((s) => ({
@@ -266,7 +267,7 @@
       return true;
     }
 
-    update(dt, standingTile, windForce = 0) {
+    update(dt, standingTile, windForce = 0, windSystem = null) {
       if (standingTile) {
         this.triggerTile(standingTile);
       }
@@ -342,14 +343,23 @@
             gear.strobeState = "rotating";
           }
         }
-        gear.angle += gear.speed * gear.speedScale * dt;
+        // Smoothly adjust gear speed based on wind direction and intensity
+        let targetWindMult = 1.0;
+        if (windSystem && windSystem.enabled) {
+          const sameDir = Math.sign(gear.speed) === Math.sign(windSystem.direction);
+          const delta = windSystem.intensity * 0.65;
+          targetWindMult = sameDir ? 1.0 + delta : Math.max(0.35, 1.0 - delta);
+        }
+        gear.windMultiplier += (targetWindMult - gear.windMultiplier) * Math.min(1, dt * 2.5);
+
+        gear.angle += gear.speed * gear.speedScale * gear.windMultiplier * dt;
       }
 
       for (const mp of this.movingPlatforms) {
         const prevX = mp.x;
         const prevY = mp.y;
         const linkedGear = this.gears.find((g) => g.id === mp.gearId);
-        const scale = linkedGear ? linkedGear.speedScale : 1.0;
+        const scale = linkedGear ? linkedGear.speedScale * linkedGear.windMultiplier : 1.0;
         mp.phase += mp.speed * scale * dt;
         const offset = Math.sin(mp.phase) * mp.range;
         if (mp.axis === "x") {
