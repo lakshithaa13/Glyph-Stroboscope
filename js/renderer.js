@@ -67,6 +67,8 @@
       this._drawDunes(ctx, t);
       if (level.theme === "crimson_monoliths") {
         this._drawLevel4MonolithsAndTemple(ctx, level, t);
+      } else if (level.theme === "final_court") {
+        this._drawLevel5FinalCourt(ctx, level, t);
       }
       this._drawObelisk(ctx, level, t, stateManager);
       this._drawForegroundSand(ctx, t);
@@ -275,6 +277,63 @@
         ctx.lineTo(290 + i * 260, 60);
         ctx.lineTo(520 + i * 280, 620);
         ctx.lineTo(350 + i * 280, 620);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    _drawLevel5FinalCourt(ctx, level, t) {
+      ctx.save();
+
+      // Twin guardian monoliths framing the final court
+      const guardians = [
+        { x: 75, y: 120, w: 110, h: 480 },
+        { x: 1095, y: 120, w: 110, h: 480 },
+      ];
+      for (const g of guardians) {
+        const grad = ctx.createLinearGradient(g.x, g.y, g.x + g.w, g.y + g.h);
+        grad.addColorStop(0, "#3a2544");
+        grad.addColorStop(1, "#180e1f");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(g.x + 14, g.y);
+        ctx.lineTo(g.x + g.w - 14, g.y);
+        ctx.lineTo(g.x + g.w, g.y + g.h);
+        ctx.lineTo(g.x, g.y + g.h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing cyan-gold ceremonial runes
+        ctx.strokeStyle = level.runeColor;
+        ctx.globalAlpha = 0.35 + Math.sin(t * 2.5 + g.x) * 0.15;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(g.x + g.w * 0.5, g.y + 45);
+        ctx.lineTo(g.x + g.w * 0.5, g.y + g.h - 70);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Stepped ancient court archway in the center
+      ctx.fillStyle = "rgba(32, 19, 38, 0.72)";
+      ctx.fillRect(430, 355, 420, 20);
+      ctx.fillRect(460, 375, 28, 215);
+      ctx.fillRect(792, 375, 28, 215);
+
+      // Cinematic violet-cyan light shafts
+      ctx.globalCompositeOperation = "screen";
+      for (let i = 0; i < 3; i++) {
+        const beamGrad = ctx.createLinearGradient(280 + i * 280, 40, 480 + i * 280, 620);
+        beamGrad.addColorStop(0, "rgba(124, 247, 255, 0.14)");
+        beamGrad.addColorStop(1, "rgba(212, 132, 90, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(240 + i * 280, 40);
+        ctx.lineTo(340 + i * 280, 40);
+        ctx.lineTo(540 + i * 280, 620);
+        ctx.lineTo(380 + i * 280, 620);
         ctx.closePath();
         ctx.fill();
       }
