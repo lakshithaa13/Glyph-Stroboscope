@@ -36,8 +36,8 @@
             this.player.reset();
             this.stateManager.startGame(0);
           } else if (this.stateManager.current === GameState.LEVEL_COMPLETE) {
-            this.player.reset();
             this.stateManager.nextLevel();
+            this._resetLevelEntities(this.stateManager.currentLevelIndex);
           }
         } else if (event.code === "KeyE" || event.code === "KeyF") {
           if (this.stateManager.current === GameState.PLAYING) {
@@ -46,7 +46,7 @@
         } else if (event.code === "KeyP" || event.code === "Escape") {
           this.stateManager.togglePause();
         } else if (event.code === "KeyR" && this.stateManager.current === GameState.GAME_OVER) {
-          this.player.reset();
+          this._resetLevelEntities(this.stateManager.currentLevelIndex);
           this.stateManager.startGame(this.stateManager.currentLevelIndex);
         }
       });
