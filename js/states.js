@@ -322,6 +322,30 @@
       }
     }
 
+    startAmbientMusic() {
+      try {
+        if (this._ambientStarted) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!this._audioCtx) this._audioCtx = new AudioCtx();
+        this._ambientStarted = true;
+
+        const freqs = [110, 164.81, 220]; // Warm desert A-minor/fifth drone
+        freqs.forEach((f, idx) => {
+          const osc = this._audioCtx.createOscillator();
+          const gain = this._audioCtx.createGain();
+          osc.type = idx === 0 ? "sine" : "triangle";
+          osc.frequency.value = f;
+          gain.gain.value = 0.014;
+          osc.connect(gain);
+          gain.connect(this._audioCtx.destination);
+          osc.start();
+        });
+      } catch (_) {
+        // Ignore audio errors
+      }
+    }
+
     update(dt, standingTile, windForce = 0, windSystem = null) {
       if (standingTile) {
         this.triggerTile(standingTile);

@@ -22,6 +22,7 @@
       window.addEventListener("resize", () => this.renderer.resize());
 
       window.addEventListener("keydown", (event) => {
+        this.platformManager.startAmbientMusic();
         if (event.code === "ArrowLeft" || event.code === "KeyA") {
           this.input.left = true;
         } else if (event.code === "ArrowRight" || event.code === "KeyD") {
@@ -69,6 +70,7 @@
       });
 
       this.canvas.addEventListener("click", (event) => {
+        this.platformManager.startAmbientMusic();
         const pos = this._getCanvasCoords(event);
         const hit = this._findButtonAt(pos.x, pos.y);
         if (hit) {
