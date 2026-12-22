@@ -465,7 +465,7 @@
       this.intensity = enabled ? 0.25 : 0.2;
       this.targetIntensity = this.intensity;
       this.changeTimer = 4.5;
-      this.maxForce = 210;
+      this.maxForce = 175;
     }
 
     update(dt, settingsMultiplier = 1.0) {
