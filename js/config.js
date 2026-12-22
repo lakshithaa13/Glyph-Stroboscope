@@ -223,13 +223,14 @@
           { x: 980, y: 260, w: 220, h: 26, type: "stable", blocked: true },
         ],
         gears: [
-          { id: "m1", x: 350, y: 290, radius: 52, teeth: 14, speed: 1.5 },
-          { id: "m2", x: 890, y: 250, radius: 60, teeth: 16, speed: -1.2 },
-          { id: "m3", x: 600, y: 390, radius: 44, teeth: 12, speed: 1.7 },
+          { id: "m1", x: 350, y: 290, radius: 52, teeth: 14, speed: 1.55, isObstacle: true },
+          { id: "m2", x: 890, y: 250, radius: 60, teeth: 16, speed: -1.35, isObstacle: true },
+          { id: "m3", x: 600, y: 390, radius: 44, teeth: 12, speed: 1.85, isObstacle: true },
+          { id: "m4", x: 430, y: 550, radius: 36, teeth: 10, speed: -2.15, isObstacle: true },
         ],
         movingPlatforms: [
-          { x: 335, y: 360, w: 125, h: 22, gearId: "m1", axis: "y", range: 70, speed: 1.4 },
-          { x: 840, y: 340, w: 130, h: 22, gearId: "m2", axis: "x", range: 85, speed: 1.3 },
+          { x: 345, y: 360, w: 100, h: 22, gearId: "m1", axis: "y", range: 72, speed: 1.45 },
+          { x: 850, y: 340, w: 105, h: 22, gearId: "m2", axis: "x", range: 90, speed: 1.35 },
         ],
         stroboscopeStations: [
           { id: "ms1", x: 220, y: 345, gearIds: ["m1"], symbol: "sun", order: 1, freezeDuration: 4.0, cooldownDuration: 4.5 },

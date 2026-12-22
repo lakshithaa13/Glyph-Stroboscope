@@ -108,6 +108,23 @@
         ctx.beginPath();
         ctx.ellipse(this.width * 0.5, y, this.width * 0.65, 22, 0, 0, Math.PI * 2);
         ctx.fill();
+        // Unsafe hazard ring on active rotating gear obstacles
+        if (gear.isObstacle && gear.strobeState === "rotating") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 92, 68, 0.55)";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(gear.x, gear.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#ff785c";
+          ctx.font = "600 10px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("UNSAFE", gear.x, gear.y - r - 14);
+          ctx.restore();
+        }
+
         // Wind-driven speed indicator on active gears
         if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
           ctx.save();
@@ -497,6 +514,23 @@
           ctx.fillText(stateLabel, gear.x, gear.y - r - 16);
           ctx.restore();
         }
+        // Unsafe hazard ring on active rotating gear obstacles
+        if (gear.isObstacle && gear.strobeState === "rotating") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 92, 68, 0.55)";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(gear.x, gear.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#ff785c";
+          ctx.font = "600 10px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("UNSAFE", gear.x, gear.y - r - 14);
+          ctx.restore();
+        }
+
         // Wind-driven speed indicator on active gears
         if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
           ctx.save();
@@ -628,6 +662,23 @@
           ctx.fillText(label, st.x, st.y - 62);
           ctx.restore();
         }
+        // Unsafe hazard ring on active rotating gear obstacles
+        if (gear.isObstacle && gear.strobeState === "rotating") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 92, 68, 0.55)";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(gear.x, gear.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#ff785c";
+          ctx.font = "600 10px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("UNSAFE", gear.x, gear.y - r - 14);
+          ctx.restore();
+        }
+
         // Wind-driven speed indicator on active gears
         if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
           ctx.save();
@@ -816,6 +867,18 @@
           ctx.fillStyle = "rgba(255, 226, 173, 0.35)";
           ctx.fillRect(drawX + 6, drawY + 2, plat.w - 12, 3);
 
+          // Safe / Unsafe boarding indicator on moving platforms
+          if (plat.type === "moving" && platformManager) {
+            const linkedGear = (platformManager.gears || []).find((g) => g.id === plat.gearId);
+            const isSafe = linkedGear && linkedGear.strobeState === "frozen";
+            ctx.save();
+            ctx.fillStyle = isSafe ? "#56e5d5" : "#ffd269";
+            ctx.font = "600 10px Georgia, serif";
+            ctx.textAlign = "center";
+            ctx.fillText(isSafe ? "SAFE" : "MOVING", drawX + plat.w * 0.5, drawY - 6);
+            ctx.restore();
+          }
+
           // Ancient bridge arch supports
           if (plat.type === "bridge") {
             ctx.fillStyle = "rgba(75, 42, 24, 0.75)";
@@ -859,6 +922,23 @@
           ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
           ctx.fill();
         }
+        // Unsafe hazard ring on active rotating gear obstacles
+        if (gear.isObstacle && gear.strobeState === "rotating") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 92, 68, 0.55)";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(gear.x, gear.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#ff785c";
+          ctx.font = "600 10px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("UNSAFE", gear.x, gear.y - r - 14);
+          ctx.restore();
+        }
+
         // Wind-driven speed indicator on active gears
         if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
           ctx.save();
@@ -896,6 +976,23 @@
           ctx.lineTo(p.x - windSystem.direction * streakLen, p.y + 3);
           ctx.stroke();
         }
+        // Unsafe hazard ring on active rotating gear obstacles
+        if (gear.isObstacle && gear.strobeState === "rotating") {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 92, 68, 0.55)";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.arc(gear.x, gear.y, r + 9, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = "#ff785c";
+          ctx.font = "600 10px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.fillText("UNSAFE", gear.x, gear.y - r - 14);
+          ctx.restore();
+        }
+
         // Wind-driven speed indicator on active gears
         if (gear.strobeState === "rotating" && gear.windMultiplier && Math.abs(gear.windMultiplier - 1.0) > 0.08) {
           ctx.save();
