@@ -677,7 +677,7 @@
         ctx.textAlign = "center";
         ctx.font = "600 10px Georgia, serif";
         ctx.fillStyle = isPulsing ? "#56e5d5" : isReady ? "#f4c86a" : "#8c7a6b";
-        const orderPrefix = typeof st.order === "number" ? `#${st.order} ` : "";
+        const orderPrefix = typeof st.order === "number" ? `STAGE ${st.order} ` : "";
         ctx.fillText(
           `${orderPrefix}${isPulsing ? "ACTIVE" : isReady ? "READY" : "INACTIVE"}`,
           st.x,

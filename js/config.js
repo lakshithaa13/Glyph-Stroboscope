@@ -285,7 +285,7 @@
         stroboscopeStations: [
           { id: "fs1", x: 205, y: 330, gearIds: ["f1"], symbol: "sun", order: 1, freezeDuration: 4.0, cooldownDuration: 4.5 },
           { id: "fs2", x: 555, y: 265, gearIds: ["f3"], symbol: "ankh", order: 2, freezeDuration: 4.0, cooldownDuration: 4.5 },
-          { id: "fs3", x: 700, y: 505, gearIds: ["f2", "f4"], symbol: "eye", order: 3, freezeDuration: 4.0, cooldownDuration: 4.5 },
+          { id: "fs3", x: 700, y: 505, gearIds: ["f1", "f2", "f3", "f4"], symbol: "eye", order: 3, freezeDuration: 5.0, cooldownDuration: 4.5 },
         ],
         checkpoints: [
           { x: 510, y: 265 },
