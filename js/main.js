@@ -28,13 +28,14 @@
         } else if (event.code === "ArrowRight" || event.code === "KeyD") {
           this.input.right = true;
         } else if (event.code === "ArrowUp" || event.code === "KeyW") {
+          event.preventDefault();
           this.input.jump = true;
         } else if (event.code === "Space") {
           event.preventDefault();
           if (this.stateManager.current === GameState.PLAYING) {
             this.input.jump = true;
           } else if (this.stateManager.current === GameState.TITLE) {
-            this.player.reset();
+            this._resetLevelEntities(0);
             this.stateManager.startGame(0);
           } else if (this.stateManager.current === GameState.LEVEL_COMPLETE) {
             this.stateManager.nextLevel();
@@ -46,6 +47,7 @@
           }
         } else if (event.code === "KeyP" || event.code === "Escape") {
           this.stateManager.togglePause();
+          this.platformManager.setAudioPaused(this.stateManager.current === GameState.PAUSED);
         } else if (event.code === "KeyR" && this.stateManager.current === GameState.GAME_OVER) {
           this._resetLevelEntities(this.stateManager.currentLevelIndex);
           this.stateManager.startGame(this.stateManager.currentLevelIndex);
@@ -126,6 +128,7 @@
         this.stateManager.setState(GameState.TITLE);
       } else if (action === "pause" || action === "resume") {
         this.stateManager.togglePause();
+        this.platformManager.setAudioPaused(this.stateManager.current === GameState.PAUSED);
       } else if (action.startsWith("start_level_")) {
         const idx = parseInt(action.replace("start_level_", ""), 10);
         if (idx <= this.stateManager.unlockedLevelIndex) {
@@ -163,6 +166,11 @@
         const solidTiles = this.platformManager.getSolidTiles();
         const windForce = this.windSystem.getForce();
         this.player.update(dt, this.input, solidTiles, this.platformManager.gears, windForce);
+        if (this.player.justJumped) {
+          this.platformManager.playJumpSound();
+        } else if (this.player.justLanded) {
+          this.platformManager.playLandSound();
+        }
         this.platformManager.update(dt, this.player.standingTile, windForce, this.windSystem);
         this.platformManager.checkInteractions(this.player, this.stateManager);
 

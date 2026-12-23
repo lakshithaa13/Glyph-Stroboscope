@@ -20,10 +20,15 @@
       this.animState = "idle"; // idle | run | jump | fall
       this.animTime = 0;
       this.jumpBuffered = false;
+      this.justJumped = false;
+      this.justLanded = false;
     }
 
     update(dt, input, platforms, gears = [], windForce = 0) {
       const cfg = this.config.player;
+      const wasGrounded = this.grounded;
+      this.justJumped = false;
+      this.justLanded = false;
       this.animTime += dt;
 
       // Carry player with moving platform
@@ -56,10 +61,12 @@
         this.vx = Math.max(-cfg.moveSpeed * 1.35, Math.min(cfg.moveSpeed * 1.35, this.vx));
       }
 
-      // Jump
+      // Jump (only when standing on a valid platform)
       if (input.jump && this.grounded) {
         this.vy = cfg.jumpVelocity;
         this.grounded = false;
+        this.standingTile = null;
+        this.justJumped = true;
       }
 
       // Gravity
@@ -99,6 +106,10 @@
 
       // Gear circular collision & mechanical push
       this._resolveGearCollisions(gears, dt);
+
+      if (!wasGrounded && this.grounded) {
+        this.justLanded = true;
+      }
 
       // Animation state
       if (!this.grounded) {

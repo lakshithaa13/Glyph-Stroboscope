@@ -202,6 +202,7 @@
             cp.activated = true;
             this.activeCheckpoint = cp;
             stateManager.score += 50;
+            this.playCheckpointSound();
           }
         }
       }
@@ -213,6 +214,7 @@
           if (dx * dx + dy * dy <= 34 * 34) {
             obj.collected = true;
             stateManager.score += 100;
+            this.playRelicSound();
           }
         }
       }
@@ -302,48 +304,79 @@
       return true;
     }
 
-    _playTone(freq, duration, type = "sine") {
+    _ensureAudioContext() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!this._audioCtx) {
+        this._audioCtx = new AudioCtx();
+      }
+      if (this._audioCtx.state === "suspended") {
+        this._audioCtx.resume().catch(() => {});
+      }
+      return this._audioCtx;
+    }
+
+    _playTone(freq, duration, type = "sine", volume = 0.06, endFreq = null) {
       try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!this._audioCtx) this._audioCtx = new AudioCtx();
-        const osc = this._audioCtx.createOscillator();
-        const gain = this._audioCtx.createGain();
+        const ctx = this._ensureAudioContext();
+        if (!ctx || ctx.state !== "running") return;
+
+        const now = ctx.currentTime;
+        if (this._lastToneTime && now - this._lastToneTime < 0.04) return;
+        this._lastToneTime = now;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.08, this._audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this._audioCtx.currentTime + duration);
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq !== null) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+        }
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         osc.connect(gain);
-        gain.connect(this._audioCtx.destination);
-        osc.start();
-        osc.stop(this._audioCtx.currentTime + duration);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
       } catch (_) {
         // Ignore audio errors if blocked by browser autoplay policy
       }
     }
 
-    startAmbientMusic() {
-      try {
-        if (this._ambientStarted) return;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!this._audioCtx) this._audioCtx = new AudioCtx();
-        this._ambientStarted = true;
+    playJumpSound() {
+      this._playTone(260, 0.14, "sine", 0.055, 520);
+    }
 
-        const freqs = [110, 164.81, 220]; // Warm desert A-minor/fifth drone
-        freqs.forEach((f, idx) => {
-          const osc = this._audioCtx.createOscillator();
-          const gain = this._audioCtx.createGain();
-          osc.type = idx === 0 ? "sine" : "triangle";
-          osc.frequency.value = f;
-          gain.gain.value = 0.014;
-          osc.connect(gain);
-          gain.connect(this._audioCtx.destination);
-          osc.start();
-        });
+    playLandSound() {
+      this._playTone(135, 0.08, "triangle", 0.045, 75);
+    }
+
+    playRelicSound() {
+      this._playTone(587.33, 0.22, "triangle", 0.065, 880);
+    }
+
+    playCheckpointSound() {
+      this._playTone(440, 0.2, "sine", 0.055, 660);
+    }
+
+    setAudioPaused(paused) {
+      try {
+        if (!this._audioCtx) return;
+        if (paused && this._audioCtx.state === "running") {
+          this._audioCtx.suspend().catch(() => {});
+        } else if (!paused && this._audioCtx.state === "suspended") {
+          this._audioCtx.resume().catch(() => {});
+        }
       } catch (_) {
         // Ignore audio errors
       }
+    }
+
+    startAmbientMusic() {
+      // Unlock/resume AudioContext on first user interaction without starting
+      // harsh continuous oscillators that sound like distorted buzzing.
+      this._ensureAudioContext();
+      this._ambientStarted = true;
     }
 
     update(dt, standingTile, windForce = 0, windSystem = null) {

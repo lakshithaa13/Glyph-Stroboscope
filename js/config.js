@@ -41,7 +41,7 @@
       moveSpeed: 340,
       acceleration: 2400,
       friction: 2000,
-      jumpVelocity: -640,
+      jumpVelocity: -700,
       gravity: 1650,
       maxFallSpeed: 900,
     },
